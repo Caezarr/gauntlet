@@ -1,0 +1,27 @@
+# Gauntlet
+
+> Multi-agent harness on Claude Code for QA, code review, security audits, design and builds: parallel specialists that report with evidence, and a separate Validator that must approve a fix before anything is written to the code. TypeScript CLI, Node.js 22.12+, MIT.
+
+Modes: `bugfinder` (up to six Playwright testers in parallel, then an aggregator), `review` and `security` (proposals go through the Validator gate before the Implementer writes), `design` and `build` (generator/evaluator loops). Rules in `CLAUDE.md` are mirrored in `src/protocol.ts` and a test fails CI if they drift. Agents share no memory: reports go to `workspace/`, messages to `workspace/messages.jsonl`.
+
+## Docs
+
+- [README](https://github.com/Caezarr/gauntlet/blob/main/README.md): problem, modes, offline try-out, real run
+- [Architecture](https://github.com/Caezarr/gauntlet/blob/main/docs/ARCHITECTURE.md): roles, pipelines, sequence diagram, gates, failure handling
+- [CLI contract](https://github.com/Caezarr/gauntlet/blob/main/docs/CLI-CONTRACT.md): the CLI's documented contract
+- [Troubleshooting](https://github.com/Caezarr/gauntlet/blob/main/docs/TROUBLESHOOTING.md)
+- [Index of agents and skills](https://github.com/Caezarr/gauntlet/blob/main/docs/INDEX.md)
+- [Changelog](https://github.com/Caezarr/gauntlet/blob/main/CHANGELOG.md)
+
+## Protocol and code
+
+- [CLAUDE.md](https://github.com/Caezarr/gauntlet/blob/main/CLAUDE.md): orchestrator protocol
+- [src/protocol.ts](https://github.com/Caezarr/gauntlet/blob/main/src/protocol.ts): agents per mode, thresholds, message types, the gate
+- [src/types.ts](https://github.com/Caezarr/gauntlet/blob/main/src/types.ts): typed messages between agents
+- [agents/](https://github.com/Caezarr/gauntlet/tree/main/agents): tester, aggregator, reviewer, auditor, validator, implementer, planner, generator, evaluator
+- [skills/](https://github.com/Caezarr/gauntlet/tree/main/skills): bugfinder, review, security
+
+## Optional
+
+- [Contributing](https://github.com/Caezarr/gauntlet/blob/main/CONTRIBUTING.md)
+- [Security policy](https://github.com/Caezarr/gauntlet/blob/main/SECURITY.md)
