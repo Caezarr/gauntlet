@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `llms.txt`: index of the docs, protocol and code for AI assistants and LLM crawlers ([llmstxt.org](https://llmstxt.org)).
 - `docs/ARCHITECTURE.md`: roles, pipelines, messages, gates, failure handling.
 - `node:test` suite (CLI wiring, protocol rules, Validator gate, aggregation, CLAUDE.md drift guard) and `npm run check`.
 - Frontmatter on every agent and skill, validated by `npm run lint:definitions`.
