@@ -20,6 +20,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - Harness directory now resolves correctly when the install path contains spaces.
+- `design --iterations` and `build --sprints` reject `0`, negative and non-numeric values instead of writing `NaN`/`0` into the session config.
+- `bugfinder --browser` rejects unknown engines (e.g. `safari`) up front instead of passing them to the testers.
+- `status` reports a corrupt `gauntlet-config.json` with its path instead of crashing with a JSON stack trace.
 
 ### Removed
 - Duplicate root `CODEOWNERS` and `.github/SUPPORT.md`.
