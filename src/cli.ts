@@ -131,7 +131,14 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
         rt.log("No active session found.");
         return;
       }
-      const config: HarnessConfig = JSON.parse(rt.readFile(rt.configPath));
+      let config: HarnessConfig;
+      try {
+        config = JSON.parse(rt.readFile(rt.configPath));
+      } catch (e) {
+        rt.error(`[gauntlet] Cannot read session config ${rt.configPath}: ${(e as Error).message}`);
+        rt.error("[gauntlet] Delete it or start a new session to overwrite it.");
+        return rt.exit(1);
+      }
       rt.log(`\nSession : ${config.sessionId}`);
       rt.log(`Mode    : ${config.mode}`);
       rt.log(`Prompt  : "${config.prompt}"`);

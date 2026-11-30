@@ -147,6 +147,13 @@ describe("CLI → config wiring (no Claude launch)", () => {
     assert.deepEqual(state.logs, ["No active session found."]);
   });
 
+  it("status: corrupt config exits 1 with the path instead of a stack trace", async () => {
+    const { state, error } = await runCli(["status"], { "/h/workspace/gauntlet-config.json": '{"sessionId":' });
+    assert.ok(error instanceof ExitError && error.code === 1);
+    assert.match(state.errors[0]!, /Cannot read session config \/h\/workspace\/gauntlet-config\.json: /);
+    assert.deepEqual(state.logs, []);
+  });
+
   it("status: prints config and state.md without launching", async () => {
     const { state: first } = await runCli(["review", "--project", "/proj"], PROJECT);
     const cfgJson = first.files["/h/workspace/gauntlet-config.json"]!;
