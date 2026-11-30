@@ -10,7 +10,7 @@ import * as path from "path";
 import { randomUUID } from "crypto";
 import { Command } from "commander";
 import type { HarnessConfig } from "./types.js";
-import { ALL_FOCUS_AREAS } from "./types.js";
+import { ALL_FOCUS_AREAS, BROWSER_ENGINES, type BrowserEngine } from "./types.js";
 import {
   buildBugfinderConfig,
   buildBuildConfig,
@@ -194,6 +194,11 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
       const focusAreas = parseFocusAreas(opts.focus);
       if (focusAreas.length === 0) {
         rt.error(`[gauntlet] No valid focus areas. Choose from: ${ALL_FOCUS_AREAS.join(", ")}`);
+        rt.exit(1);
+      }
+
+      if (!BROWSER_ENGINES.includes(opts.browser as BrowserEngine)) {
+        rt.error(`[gauntlet] Unknown browser "${opts.browser}". Choose from: ${BROWSER_ENGINES.join(", ")}`);
         rt.exit(1);
       }
 

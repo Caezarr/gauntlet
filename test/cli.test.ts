@@ -135,6 +135,13 @@ describe("CLI → config wiring (no Claude launch)", () => {
     }
   }
 
+  it("bugfinder: unknown --browser exits 1 instead of reaching the testers", async () => {
+    const { state, error } = await runCli(["bugfinder", "--project", "/proj", "--browser", "safari"], PROJECT);
+    assert.ok(error instanceof ExitError && error.code === 1);
+    assert.match(state.errors[0]!, /Unknown browser "safari"\. Choose from: chromium, firefox, webkit, all/);
+    assert.equal(state.launched.length, 0);
+  });
+
   it("status: no session", async () => {
     const { state } = await runCli(["status"]);
     assert.deepEqual(state.logs, ["No active session found."]);
