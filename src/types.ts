@@ -23,6 +23,7 @@ export const ALL_AGENT_ROLES: AgentRole[] = [
 ];
 
 export type BrowserEngine = "chromium" | "firefox" | "webkit" | "all";
+export const BROWSER_ENGINES: BrowserEngine[] = ["chromium", "firefox", "webkit", "all"];
 
 export type BugFinderFocus = "ui" | "functional" | "auth" | "api" | "data" | "perf";
 export const ALL_FOCUS_AREAS: BugFinderFocus[] = ["ui", "functional", "auth", "api", "data", "perf"];

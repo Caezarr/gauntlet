@@ -10,13 +10,14 @@ import * as path from "path";
 import { randomUUID } from "crypto";
 import { Command } from "commander";
 import type { HarnessConfig } from "./types.js";
-import { ALL_FOCUS_AREAS } from "./types.js";
+import { ALL_FOCUS_AREAS, BROWSER_ENGINES, type BrowserEngine } from "./types.js";
 import {
   buildBugfinderConfig,
   buildBuildConfig,
   buildDesignConfig,
   buildReviewConfig,
   buildSecurityConfig,
+  parseCount,
   parseFocusAreas,
   type SessionContext,
 } from "./config.js";
@@ -50,6 +51,15 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     return dir;
   };
 
+  /** Exit(1) unless a count option (--iterations, --sprints) is a positive integer. */
+  const requireCount = (flag: string, value: string): void => {
+    const n = parseCount(value);
+    if (!Number.isInteger(n) || n < 1) {
+      rt.error(`[gauntlet] ${flag} must be a positive integer, got "${value}"`);
+      rt.exit(1);
+    }
+  };
+
   const start = (config: HarnessConfig, banner: string[]) => {
     rt.writeConfig(config);
     for (const line of banner) rt.log(line);
@@ -65,6 +75,7 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .option("--iterations <n>", "Max iterations", DEFAULT_ITERATIONS.design)
     .option("--existing <path>", "Existing HTML file to refine instead of starting fresh")
     .action((prompt: string, opts) => {
+      requireCount("--iterations", opts.iterations);
       rt.ensureWorkspace();
 
       let existingFile: string | undefined;
@@ -94,6 +105,7 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .option("--sprints <n>", "Max QA sprints", DEFAULT_ITERATIONS.build)
     .option("--project <path>", "Existing project to improve instead of building fresh")
     .action((prompt: string, opts) => {
+      requireCount("--sprints", opts.sprints);
       rt.ensureWorkspace();
 
       let targetDir: string | undefined;
@@ -119,7 +131,14 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
         rt.log("No active session found.");
         return;
       }
-      const config: HarnessConfig = JSON.parse(rt.readFile(rt.configPath));
+      let config: HarnessConfig;
+      try {
+        config = JSON.parse(rt.readFile(rt.configPath));
+      } catch (e) {
+        rt.error(`[gauntlet] Cannot read session config ${rt.configPath}: ${(e as Error).message}`);
+        rt.error("[gauntlet] Delete it or start a new session to overwrite it.");
+        return rt.exit(1);
+      }
       rt.log(`\nSession : ${config.sessionId}`);
       rt.log(`Mode    : ${config.mode}`);
       rt.log(`Prompt  : "${config.prompt}"`);
@@ -182,6 +201,11 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
       const focusAreas = parseFocusAreas(opts.focus);
       if (focusAreas.length === 0) {
         rt.error(`[gauntlet] No valid focus areas. Choose from: ${ALL_FOCUS_AREAS.join(", ")}`);
+        rt.exit(1);
+      }
+
+      if (!BROWSER_ENGINES.includes(opts.browser as BrowserEngine)) {
+        rt.error(`[gauntlet] Unknown browser "${opts.browser}". Choose from: ${BROWSER_ENGINES.join(", ")}`);
         rt.exit(1);
       }
 
