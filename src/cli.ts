@@ -17,6 +17,7 @@ import {
   buildDesignConfig,
   buildReviewConfig,
   buildSecurityConfig,
+  parseCount,
   parseFocusAreas,
   type SessionContext,
 } from "./config.js";
@@ -50,6 +51,15 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     return dir;
   };
 
+  /** Exit(1) unless a count option (--iterations, --sprints) is a positive integer. */
+  const requireCount = (flag: string, value: string): void => {
+    const n = parseCount(value);
+    if (!Number.isInteger(n) || n < 1) {
+      rt.error(`[gauntlet] ${flag} must be a positive integer, got "${value}"`);
+      rt.exit(1);
+    }
+  };
+
   const start = (config: HarnessConfig, banner: string[]) => {
     rt.writeConfig(config);
     for (const line of banner) rt.log(line);
@@ -65,6 +75,7 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .option("--iterations <n>", "Max iterations", DEFAULT_ITERATIONS.design)
     .option("--existing <path>", "Existing HTML file to refine instead of starting fresh")
     .action((prompt: string, opts) => {
+      requireCount("--iterations", opts.iterations);
       rt.ensureWorkspace();
 
       let existingFile: string | undefined;
@@ -94,6 +105,7 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .option("--sprints <n>", "Max QA sprints", DEFAULT_ITERATIONS.build)
     .option("--project <path>", "Existing project to improve instead of building fresh")
     .action((prompt: string, opts) => {
+      requireCount("--sprints", opts.sprints);
       rt.ensureWorkspace();
 
       let targetDir: string | undefined;
