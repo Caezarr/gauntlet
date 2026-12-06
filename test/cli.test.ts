@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CommanderError } from "commander";
 import { ExitError, runCli } from "./helpers.js";
 import { ALL_FOCUS_AREAS } from "../src/types.js";
-import { launchInstruction } from "../src/runtime.js";
+import { launchArgs, launchInstruction } from "../src/runtime.js";
 
 const PROJECT = { "/proj": "" };
 
@@ -180,4 +180,53 @@ describe("launch instruction", () => {
       "Read /h/workspace/gauntlet-config.json then run the security harness as described in /h/CLAUDE.md. Session: abc.",
     );
   });
+});
+
+describe("launch arguments", () => {
+  it("passes the instruction as one argv entry, untouched by any shell", () => {
+    const harnessDir = '/Users/me/my "tools"/$HOME/`id`';
+    const configPath = `${harnessDir}/workspace/gauntlet-config.json`;
+    const args = launchArgs({ sessionId: "abc", mode: "review" } as never, configPath, harnessDir);
+    assert.equal(args.length, 1);
+    assert.equal(args[0], launchInstruction({ sessionId: "abc", mode: "review" } as never, configPath, harnessDir));
+    assert.ok(args[0]!.includes('my "tools"/$HOME/`id`/CLAUDE.md'));
+  });
+});
+
+describe("option validation", () => {
+  for (const severity of ["critical", "high", "all"]) {
+    it(`security: --severity ${severity} is accepted`, async () => {
+      const { state, error } = await runCli(["security", "--project", "/proj", "--severity", severity], PROJECT);
+      assert.equal(error, undefined);
+      assert.equal(state.launched[0]!.prompt, severity);
+    });
+  }
+
+  for (const severity of ["medium", "CRITICAL", ""]) {
+    it(`security: --severity "${severity}" exits 1 before touching the workspace`, async () => {
+      const { state, error } = await runCli(["security", "--project", "/proj", "--severity", severity], PROJECT);
+      assert.ok(error instanceof ExitError && error.code === 1);
+      assert.match(state.errors[0]!, /Unknown severity .*Choose from: critical, high, all/);
+      assert.equal(state.ensured, 0);
+      assert.equal(state.launched.length, 0);
+    });
+  }
+
+  for (const url of ["http://localhost:3000", "https://staging.example.com/app"]) {
+    it(`bugfinder: --url ${url} is accepted`, async () => {
+      const { state, error } = await runCli(["bugfinder", "--project", "/proj", "--url", url], PROJECT);
+      assert.equal(error, undefined);
+      assert.equal(state.launched[0]!.appUrl, url);
+    });
+  }
+
+  for (const url of ["localhost:3000", "ftp://host/app", "not a url", "file:///etc/passwd"]) {
+    it(`bugfinder: --url "${url}" exits 1 before touching the workspace`, async () => {
+      const { state, error } = await runCli(["bugfinder", "--project", "/proj", "--url", url], PROJECT);
+      assert.ok(error instanceof ExitError && error.code === 1);
+      assert.match(state.errors[0]!, /--url must be an http:\/\/ or https:\/\/ URL/);
+      assert.equal(state.ensured, 0);
+      assert.equal(state.launched.length, 0);
+    });
+  }
 });
