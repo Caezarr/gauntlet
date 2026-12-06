@@ -2,7 +2,7 @@
  * Side-effecting runtime: workspace on disk and the Claude Code launch.
  * Kept apart from the CLI wiring so tests can swap it for an in-memory fake.
  */
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
@@ -46,7 +46,9 @@ export function createNodeRuntime(harnessDir: string = HARNESS_DIR): Runtime {
       fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
     },
     launch(config) {
-      execSync(`claude "${launchInstruction(config, configPath, harnessDir)}"`, {
+      // argv, not a shell string: the harness path ends up in the instruction,
+      // and a "$", backtick or double quote in it must reach Claude verbatim.
+      execFileSync("claude", launchArgs(config, configPath, harnessDir), {
         env: { ...process.env, CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: "1" },
         stdio: "inherit",
         cwd: harnessDir,
@@ -56,6 +58,11 @@ export function createNodeRuntime(harnessDir: string = HARNESS_DIR): Runtime {
     error: (line) => console.error(line),
     exit: (code) => process.exit(code),
   };
+}
+
+/** Arguments passed to the `claude` binary: the instruction as one argv entry. */
+export function launchArgs(config: HarnessConfig, configPath: string, harnessDir: string): string[] {
+  return [launchInstruction(config, configPath, harnessDir)];
 }
 
 /** The single instruction the orchestrator session starts from. */

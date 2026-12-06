@@ -24,6 +24,9 @@ import {
 import { DEFAULT_ITERATIONS } from "./protocol.js";
 import type { Runtime } from "./runtime.js";
 
+/** Values accepted by `security --severity` (documented in the option help and CLAUDE.md). */
+const SECURITY_SEVERITIES = ["critical", "high", "all"];
+
 export interface CliDeps {
   runtime: Runtime;
   newSessionId?: () => string;
@@ -56,6 +59,20 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     const n = parseCount(value);
     if (!Number.isInteger(n) || n < 1) {
       rt.error(`[gauntlet] ${flag} must be a positive integer, got "${value}"`);
+      rt.exit(1);
+    }
+  };
+
+  /** Exit(1) unless --url is an absolute http(s) URL the testers can open. */
+  const requireAppUrl = (value: string): void => {
+    let url: URL | undefined;
+    try {
+      url = new URL(value);
+    } catch {
+      url = undefined;
+    }
+    if (!url || (url.protocol !== "http:" && url.protocol !== "https:")) {
+      rt.error(`[gauntlet] --url must be an http:// or https:// URL, got "${value}"`);
       rt.exit(1);
     }
   };
@@ -172,6 +189,10 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .requiredOption("--project <path>", "Path to the project directory (required)")
     .option("--severity <level>", "Minimum severity to address: critical, high, all", "all")
     .action((opts) => {
+      if (!SECURITY_SEVERITIES.includes(opts.severity)) {
+        rt.error(`[gauntlet] Unknown severity "${opts.severity}". Choose from: ${SECURITY_SEVERITIES.join(", ")}`);
+        rt.exit(1);
+      }
       rt.ensureWorkspace();
       const targetDir = requireDir(opts.project);
       const config = buildSecurityConfig(context(), { severity: opts.severity, targetDir });
@@ -195,6 +216,7 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .option("--url <url>", "App URL if already running (agents will try to start it if omitted)")
     .option("--browser <engine>", "Browser engine: chromium, firefox, webkit, all — default: chromium", "chromium")
     .action((opts) => {
+      if (opts.url !== undefined) requireAppUrl(opts.url);
       rt.ensureWorkspace();
       const targetDir = requireDir(opts.project);
 
