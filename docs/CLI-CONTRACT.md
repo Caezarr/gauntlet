@@ -33,6 +33,15 @@ Expect exit 0 and the command names above in help output. `npm run smoke` runs t
 
 Missing required `--project` on `review` / `security` / `bugfinder` should exit non-zero.
 
+Value checks (exit 1 before the workspace is touched):
+
+- `--iterations` / `--sprints`: positive integer.
+- `security --severity`: `critical`, `high` or `all`.
+- `bugfinder --browser`: `chromium`, `firefox`, `webkit` or `all`.
+- `bugfinder --url`: absolute `http://` or `https://` URL.
+
+The orchestrator is started with `claude <instruction>` as an argv array (no shell), so the harness path may contain spaces, quotes or `$`.
+
 ## Before merging Commander major
 
 1. Run the smoke block on current `main`.
