@@ -48,11 +48,15 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     workspaceDir: rt.workspaceDir,
   });
 
-  /** Resolve a --project path and exit(1) if it does not exist. */
+  /** Resolve a --project path and exit(1) if it is missing or not a directory. */
   const requireDir = (p: string): string => {
     const dir = path.resolve(p);
     if (!rt.exists(dir)) {
       rt.error(`[gauntlet] Directory not found: ${dir}`);
+      rt.exit(1);
+    }
+    if (!rt.isDirectory(dir)) {
+      rt.error(`[gauntlet] Not a directory: ${dir}`);
       rt.exit(1);
     }
     return dir;
@@ -97,19 +101,28 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .option("--existing <path>", "Existing HTML file to refine instead of starting fresh")
     .action((prompt: string, opts) => {
       requireCount("--iterations", opts.iterations);
+
+      let existingSrc: string | undefined;
+      if (opts.existing) {
+        existingSrc = path.resolve(opts.existing);
+        if (!rt.exists(existingSrc)) {
+          rt.error(`[gauntlet] File not found: ${existingSrc}`);
+          rt.exit(1);
+        }
+        if (rt.isDirectory(existingSrc)) {
+          rt.error(`[gauntlet] Not a file: ${existingSrc}`);
+          rt.exit(1);
+        }
+      }
+
       rt.ensureWorkspace();
 
       let existingFile: string | undefined;
-      if (opts.existing) {
-        const src = path.resolve(opts.existing);
-        if (!rt.exists(src)) {
-          rt.error(`[gauntlet] File not found: ${src}`);
-          rt.exit(1);
-        }
+      if (existingSrc) {
         const dest = path.join(rt.workspaceDir, "existing.html");
-        rt.copyFile(src, dest);
+        rt.copyFile(existingSrc, dest);
         existingFile = dest;
-        rt.log(`[gauntlet] Loaded existing file: ${src}`);
+        rt.log(`[gauntlet] Loaded existing file: ${existingSrc}`);
       }
 
       const config = buildDesignConfig(context(), prompt, { iterations: opts.iterations, existingFile });
@@ -127,13 +140,14 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .option("--project <path>", "Existing project to improve instead of building fresh")
     .action((prompt: string, opts) => {
       requireCount("--sprints", opts.sprints);
-      rt.ensureWorkspace();
 
       let targetDir: string | undefined;
       if (opts.project) {
         targetDir = requireDir(opts.project);
-        rt.log(`[gauntlet] Targeting existing project: ${targetDir}`);
       }
+
+      rt.ensureWorkspace();
+      if (targetDir) rt.log(`[gauntlet] Targeting existing project: ${targetDir}`);
 
       const config = buildBuildConfig(context(), prompt, { sprints: opts.sprints, targetDir });
       start(config, [
@@ -187,8 +201,8 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
         rt.error(`[gauntlet] Unknown focus "${opts.focus}". Choose from: ${REVIEW_FOCUSES.join(", ")}`);
         rt.exit(1);
       }
-      rt.ensureWorkspace();
       const targetDir = requireDir(opts.project);
+      rt.ensureWorkspace();
       const config = buildReviewConfig(context(), { focus: opts.focus, targetDir });
       start(config, [
         `\n[gauntlet] Review session ${config.sessionId}`,
@@ -207,8 +221,8 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
         rt.error(`[gauntlet] Unknown severity "${opts.severity}". Choose from: ${SECURITY_SEVERITIES.join(", ")}`);
         rt.exit(1);
       }
-      rt.ensureWorkspace();
       const targetDir = requireDir(opts.project);
+      rt.ensureWorkspace();
       const config = buildSecurityConfig(context(), { severity: opts.severity, targetDir });
       start(config, [
         `\n[gauntlet] Security session ${config.sessionId}`,
@@ -231,7 +245,6 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .option("--browser <engine>", "Browser engine: chromium, firefox, webkit, all — default: chromium", "chromium")
     .action((opts) => {
       if (opts.url !== undefined) requireAppUrl(opts.url);
-      rt.ensureWorkspace();
       const targetDir = requireDir(opts.project);
 
       const focusAreas = parseFocusAreas(opts.focus);
@@ -245,6 +258,7 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
         rt.exit(1);
       }
 
+      rt.ensureWorkspace();
       const config = buildBugfinderConfig(context(), {
         focus: opts.focus,
         targetDir,

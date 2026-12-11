@@ -15,6 +15,8 @@ export interface Runtime {
   /** Create workspace/ and workspace/iterations/ if missing. */
   ensureWorkspace(): void;
   exists(p: string): boolean;
+  /** True only for directories; files that exist still fail this check. */
+  isDirectory(p: string): boolean;
   copyFile(src: string, dest: string): void;
   readFile(p: string): string;
   writeConfig(config: HarnessConfig): void;
@@ -40,6 +42,13 @@ export function createNodeRuntime(harnessDir: string = HARNESS_DIR): Runtime {
       fs.mkdirSync(path.join(workspaceDir, "iterations"), { recursive: true });
     },
     exists: (p) => fs.existsSync(p),
+    isDirectory(p) {
+      try {
+        return fs.statSync(p).isDirectory();
+      } catch {
+        return false;
+      }
+    },
     copyFile: (src, dest) => fs.copyFileSync(src, dest),
     readFile: (p) => fs.readFileSync(p, "utf8"),
     writeConfig(config) {

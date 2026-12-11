@@ -40,8 +40,18 @@ describe("CLI → config wiring (no Claude launch)", () => {
   it("design --existing with a missing file exits 1 and never launches", async () => {
     const { state, error } = await runCli(["design", "x", "--existing", "/nope.html"]);
     assert.ok(error instanceof ExitError && error.code === 1);
+    assert.equal(state.ensured, 0);
     assert.equal(state.launched.length, 0);
     assert.match(state.errors[0]!, /File not found: \/nope\.html/);
+  });
+
+  it("design --existing with a directory exits 1 before copying", async () => {
+    const { state, error } = await runCli(["design", "x", "--existing", "/in/dir"], { "/in/dir": "" });
+    assert.ok(error instanceof ExitError && error.code === 1);
+    assert.match(state.errors[0]!, /Not a file: \/in\/dir/);
+    assert.equal(state.ensured, 0);
+    assert.equal(state.copies.length, 0);
+    assert.equal(state.launched.length, 0);
   });
 
   it("build: sprints and optional project", async () => {
@@ -57,6 +67,14 @@ describe("CLI → config wiring (no Claude launch)", () => {
     const { state } = await runCli(["build", "todo app"]);
     assert.equal(state.launched[0]!.targetDir, undefined);
     assert.ok(state.logs.some((l) => l.includes("App dir: /h/workspace/app")));
+  });
+
+  it("build: --project pointing at a file exits 1", async () => {
+    const { state, error } = await runCli(["build", "x", "--project", "/readme.md"], { "/readme.md": "# hi" });
+    assert.ok(error instanceof ExitError && error.code === 1);
+    assert.match(state.errors[0]!, /Not a directory: \/readme\.md/);
+    assert.equal(state.ensured, 0);
+    assert.equal(state.launched.length, 0);
   });
 
   it("review: fixed 3 iterations, focus becomes the prompt", async () => {
@@ -106,6 +124,15 @@ describe("CLI → config wiring (no Claude launch)", () => {
       const { state, error } = await runCli([mode, "--project", "/missing"]);
       assert.ok(error instanceof ExitError && error.code === 1);
       assert.match(state.errors[0]!, /Directory not found: \/missing/);
+      assert.equal(state.ensured, 0);
+      assert.equal(state.launched.length, 0);
+    });
+
+    it(`${mode}: --project pointing at a file exits 1`, async () => {
+      const { state, error } = await runCli([mode, "--project", "/readme.md"], { "/readme.md": "# hi" });
+      assert.ok(error instanceof ExitError && error.code === 1);
+      assert.match(state.errors[0]!, /Not a directory: \/readme\.md/);
+      assert.equal(state.ensured, 0);
       assert.equal(state.launched.length, 0);
     });
   }
@@ -142,6 +169,7 @@ describe("CLI → config wiring (no Claude launch)", () => {
   it("bugfinder: no valid focus area exits 1", async () => {
     const { state, error } = await runCli(["bugfinder", "--project", "/proj", "--focus", "nope"], PROJECT);
     assert.ok(error instanceof ExitError && error.code === 1);
+    assert.equal(state.ensured, 0);
     assert.equal(state.launched.length, 0);
   });
 
@@ -164,6 +192,7 @@ describe("CLI → config wiring (no Claude launch)", () => {
     const { state, error } = await runCli(["bugfinder", "--project", "/proj", "--browser", "safari"], PROJECT);
     assert.ok(error instanceof ExitError && error.code === 1);
     assert.match(state.errors[0]!, /Unknown browser "safari"\. Choose from: chromium, firefox, webkit, all/);
+    assert.equal(state.ensured, 0);
     assert.equal(state.launched.length, 0);
   });
 

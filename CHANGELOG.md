@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `design --iterations` and `build --sprints` reject `0`, negative and non-numeric values instead of writing `NaN`/`0` into the session config.
 - `design --iterations` and `build --sprints` reject partial numbers (`15.5`, `7abc`, `1e2`) instead of truncating them with `parseInt`.
 - `bugfinder --browser` rejects unknown engines (e.g. `safari`) up front instead of passing them to the testers.
+- `--project` rejects a file path (`Not a directory`) and `design --existing` rejects a directory (`Not a file`) instead of treating `existsSync` as enough.
 - `status` reports a corrupt `gauntlet-config.json` with its path instead of crashing with a JSON stack trace.
 - `status` rejects JSON that is not a session object (`null`, `[]`, missing fields, unknown `mode`) instead of throwing or printing `"undefined"`.
 - Claude is launched with an argv array instead of a shell string, so a harness path containing `"`, `$` or backticks is no longer expanded by the shell.

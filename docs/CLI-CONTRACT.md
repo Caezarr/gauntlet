@@ -31,7 +31,7 @@ npx tsx src/index.ts bugfinder --help
 
 Expect exit 0 and the command names above in help output. `npm run smoke` runs this block (`scripts/cli-smoke.sh`); `test/cli.test.ts` covers the same contract plus the config each command writes, with an in-memory runtime.
 
-Missing required `--project` on `review` / `security` / `bugfinder` should exit non-zero.
+Missing required `--project` on `review` / `security` / `bugfinder` should exit non-zero. A `--project` that exists but is a file, or a `design --existing` path that is a directory, also exits 1 before the workspace is touched.
 
 Value checks (exit 1 before the workspace is touched):
 
