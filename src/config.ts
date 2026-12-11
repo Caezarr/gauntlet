@@ -30,9 +30,15 @@ function base(ctx: SessionContext, mode: HarnessMode, prompt: string) {
   };
 }
 
-/** Parse a CLI integer option, keeping the historical `parseInt(x, 10)` semantics. */
+/**
+ * Parse a CLI integer option (`--iterations`, `--sprints`).
+ * The whole token must be a positive safe integer — `parseInt` would accept
+ * `"15.5"` as 15 and `"7abc"` as 7, which is how NaN/`0` used to leak in.
+ */
 export function parseCount(value: string): number {
-  return parseInt(value, 10);
+  if (!/^[1-9]\d*$/.test(value)) return NaN;
+  const n = Number(value);
+  return Number.isSafeInteger(n) ? n : NaN;
 }
 
 export function buildDesignConfig(

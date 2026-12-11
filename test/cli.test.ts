@@ -124,7 +124,7 @@ describe("CLI → config wiring (no Claude launch)", () => {
     ["design", "--iterations"],
     ["build", "--sprints"],
   ] as const) {
-    for (const bad of ["0", "-2", "abc"]) {
+    for (const bad of ["0", "-2", "abc", "15.5", "7abc", "1e2"]) {
       it(`${cmd}: ${flag} ${bad} exits 1 before touching the workspace`, async () => {
         const { state, error } = await runCli([cmd, "x", flag, bad]);
         assert.ok(error instanceof ExitError && error.code === 1);
