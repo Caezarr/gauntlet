@@ -21,6 +21,8 @@ describe("parseFocusAreas", () => {
   it("expands all", () => assert.deepEqual(parseFocusAreas("all"), ALL_FOCUS_AREAS));
   it("trims, keeps order, drops unknowns", () =>
     assert.deepEqual(parseFocusAreas(" perf ,ui,xyz"), ["perf", "ui"]));
+  it("dedupes repeated areas, first-seen order", () =>
+    assert.deepEqual(parseFocusAreas("ui, ui,auth,ui"), ["ui", "auth"]));
   it("is case-sensitive like the original CLI", () => assert.deepEqual(parseFocusAreas("UI"), []));
   it("returns [] for empty input", () => assert.deepEqual(parseFocusAreas(""), []));
 });

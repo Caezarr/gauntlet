@@ -132,6 +132,13 @@ describe("CLI → config wiring (no Claude launch)", () => {
     assert.ok(state.logs.some((l) => l.includes("chromium + firefox + webkit")));
   });
 
+  it("bugfinder: repeated --focus areas spawn one agent each", async () => {
+    const { state } = await runCli(["bugfinder", "--project", "/proj", "--focus", "ui,ui,auth,ui"], PROJECT);
+    const cfg = state.launched[0]!;
+    assert.deepEqual(cfg.focusAreas, ["ui", "auth"]);
+    assert.ok(state.logs.some((l) => l.includes("(2 parallel agents)")));
+  });
+
   it("bugfinder: no valid focus area exits 1", async () => {
     const { state, error } = await runCli(["bugfinder", "--project", "/proj", "--focus", "nope"], PROJECT);
     assert.ok(error instanceof ExitError && error.code === 1);

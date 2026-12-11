@@ -110,12 +110,18 @@ export function buildBugfinderConfig(
 /**
  * Turn the `--focus` option into a list of bugfinder areas.
  * `"all"` expands to every area; unknown names are dropped silently and the
- * caller rejects an empty result.
+ * caller rejects an empty result. Repeated names are kept once, first-seen
+ * order — otherwise the orchestrator would spawn two `tester-ui` teammates.
  */
 export function parseFocusAreas(focus: string): BugFinderFocus[] {
-  if (focus === "all") return ALL_FOCUS_AREAS;
-  return focus
-    .split(",")
-    .map((s) => s.trim() as BugFinderFocus)
-    .filter((f) => ALL_FOCUS_AREAS.includes(f));
+  if (focus === "all") return [...ALL_FOCUS_AREAS];
+  const seen = new Set<BugFinderFocus>();
+  const areas: BugFinderFocus[] = [];
+  for (const raw of focus.split(",")) {
+    const f = raw.trim() as BugFinderFocus;
+    if (!ALL_FOCUS_AREAS.includes(f) || seen.has(f)) continue;
+    seen.add(f);
+    areas.push(f);
+  }
+  return areas;
 }
