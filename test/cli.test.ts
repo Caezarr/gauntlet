@@ -68,6 +68,24 @@ describe("CLI → config wiring (no Claude launch)", () => {
     assert.equal(cfg.targetScore, 0);
   });
 
+  for (const focus of ["bug", "performance", "maintainability", "style", "all"]) {
+    it(`review: --focus ${focus} is accepted`, async () => {
+      const { state, error } = await runCli(["review", "--project", "/proj", "--focus", focus], PROJECT);
+      assert.equal(error, undefined);
+      assert.equal(state.launched[0]!.prompt, focus);
+    });
+  }
+
+  for (const focus of ["security", "BUG", "ui"]) {
+    it(`review: --focus "${focus}" exits 1 before touching the workspace`, async () => {
+      const { state, error } = await runCli(["review", "--project", "/proj", "--focus", focus], PROJECT);
+      assert.ok(error instanceof ExitError && error.code === 1);
+      assert.match(state.errors[0]!, /Unknown focus .*Choose from: bug, performance, maintainability, style, all/);
+      assert.equal(state.ensured, 0);
+      assert.equal(state.launched.length, 0);
+    });
+  }
+
   it("security: severity becomes the prompt, risk target 3", async () => {
     const { state } = await runCli(["security", "--project", "/proj", "--severity", "critical"], PROJECT);
     const cfg = state.launched[0]!;

@@ -27,6 +27,9 @@ import type { Runtime } from "./runtime.js";
 /** Values accepted by `security --severity` (documented in the option help and CLAUDE.md). */
 const SECURITY_SEVERITIES = ["critical", "high", "all"];
 
+/** Values accepted by `review --focus` (documented in the option help). */
+const REVIEW_FOCUSES = ["bug", "performance", "maintainability", "style", "all"];
+
 export interface CliDeps {
   runtime: Runtime;
   newSessionId?: () => string;
@@ -173,6 +176,10 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .requiredOption("--project <path>", "Path to the project directory (required)")
     .option("--focus <area>", "Focus area: bug, performance, maintainability, style, all", "all")
     .action((opts) => {
+      if (!REVIEW_FOCUSES.includes(opts.focus)) {
+        rt.error(`[gauntlet] Unknown focus "${opts.focus}". Choose from: ${REVIEW_FOCUSES.join(", ")}`);
+        rt.exit(1);
+      }
       rt.ensureWorkspace();
       const targetDir = requireDir(opts.project);
       const config = buildReviewConfig(context(), { focus: opts.focus, targetDir });

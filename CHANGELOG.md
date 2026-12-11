@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `bugfinder --browser` rejects unknown engines (e.g. `safari`) up front instead of passing them to the testers.
 - `status` reports a corrupt `gauntlet-config.json` with its path instead of crashing with a JSON stack trace.
 - Claude is launched with an argv array instead of a shell string, so a harness path containing `"`, `$` or backticks is no longer expanded by the shell.
+- `review --focus` rejects values other than `bug`, `performance`, `maintainability`, `style`, `all` instead of passing them through as the session prompt.
 - `security --severity` rejects values other than `critical`, `high`, `all` (e.g. `medium`) instead of passing them to the Auditor as a filter.
 - `bugfinder --url` rejects values that are not absolute `http(s)://` URLs (e.g. `localhost:3000`) before any tester starts.
 

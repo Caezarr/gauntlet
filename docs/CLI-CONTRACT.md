@@ -36,6 +36,7 @@ Missing required `--project` on `review` / `security` / `bugfinder` should exit 
 Value checks (exit 1 before the workspace is touched):
 
 - `--iterations` / `--sprints`: whole-token positive integer (`15` yes; `15.5`, `7abc`, `1e2` no).
+- `review --focus`: `bug`, `performance`, `maintainability`, `style` or `all`.
 - `security --severity`: `critical`, `high` or `all`.
 - `bugfinder --browser`: `chromium`, `firefox`, `webkit` or `all`.
 - `bugfinder --url`: absolute `http://` or `https://` URL.
