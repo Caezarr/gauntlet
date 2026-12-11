@@ -18,6 +18,25 @@ export interface SessionContext {
   workspaceDir: string;
 }
 
+const HARNESS_MODES: HarnessMode[] = ["design", "build", "review", "security", "bugfinder"];
+
+/**
+ * Shape check for `workspace/gauntlet-config.json`.
+ * `JSON.parse("null")` succeeds, then reading `.sessionId` throws; arrays and
+ * objects missing the fields `status` prints would render as `"undefined"`.
+ */
+export function isHarnessConfig(value: unknown): value is HarnessConfig {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const o = value as Record<string, unknown>;
+  return (
+    typeof o.sessionId === "string" &&
+    typeof o.mode === "string" &&
+    (HARNESS_MODES as readonly string[]).includes(o.mode) &&
+    typeof o.prompt === "string" &&
+    typeof o.startedAt === "string"
+  );
+}
+
 function base(ctx: SessionContext, mode: HarnessMode, prompt: string) {
   return {
     sessionId: ctx.sessionId,

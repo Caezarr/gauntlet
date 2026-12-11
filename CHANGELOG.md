@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `design --iterations` and `build --sprints` reject partial numbers (`15.5`, `7abc`, `1e2`) instead of truncating them with `parseInt`.
 - `bugfinder --browser` rejects unknown engines (e.g. `safari`) up front instead of passing them to the testers.
 - `status` reports a corrupt `gauntlet-config.json` with its path instead of crashing with a JSON stack trace.
+- `status` rejects JSON that is not a session object (`null`, `[]`, missing fields, unknown `mode`) instead of throwing or printing `"undefined"`.
 - Claude is launched with an argv array instead of a shell string, so a harness path containing `"`, `$` or backticks is no longer expanded by the shell.
 - `review --focus` rejects values other than `bug`, `performance`, `maintainability`, `style`, `all` instead of passing them through as the session prompt.
 - Bugfinder `--focus` drops duplicate area names (`ui,ui,auth` → `ui, auth`) so two testers are not spawned with the same role.

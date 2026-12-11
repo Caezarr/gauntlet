@@ -179,6 +179,20 @@ describe("CLI → config wiring (no Claude launch)", () => {
     assert.deepEqual(state.logs, []);
   });
 
+  for (const [label, body] of [
+    ["null", "null"],
+    ["array", "[]"],
+    ["missing fields", "{}"],
+    ["unknown mode", '{"sessionId":"s","mode":"hack","prompt":"p","startedAt":"t"}'],
+  ] as const) {
+    it(`status: ${label} JSON exits 1 instead of crashing or printing undefined`, async () => {
+      const { state, error } = await runCli(["status"], { "/h/workspace/gauntlet-config.json": body });
+      assert.ok(error instanceof ExitError && error.code === 1);
+      assert.match(state.errors[0]!, /Session config \/h\/workspace\/gauntlet-config\.json is not a valid gauntlet session/);
+      assert.deepEqual(state.logs, []);
+    });
+  }
+
   it("status: prints config and state.md without launching", async () => {
     const { state: first } = await runCli(["review", "--project", "/proj"], PROJECT);
     const cfgJson = first.files["/h/workspace/gauntlet-config.json"]!;

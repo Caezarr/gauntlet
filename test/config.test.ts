@@ -1,9 +1,39 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildBugfinderConfig, buildDesignConfig, parseCount, parseFocusAreas, type SessionContext } from "../src/config.js";
+import {
+  buildBugfinderConfig,
+  buildDesignConfig,
+  isHarnessConfig,
+  parseCount,
+  parseFocusAreas,
+  type SessionContext,
+} from "../src/config.js";
 import { ALL_FOCUS_AREAS } from "../src/types.js";
 
 const ctx: SessionContext = { sessionId: "s", startedAt: "t", harnessDir: "/h", workspaceDir: "/h/w" };
+
+describe("isHarnessConfig", () => {
+  const ok = {
+    sessionId: "s",
+    mode: "review",
+    prompt: "all",
+    startedAt: "t",
+    harnessDir: "/h",
+    workspaceDir: "/h/w",
+    maxIterations: 3,
+    targetScore: 0,
+  };
+  it("accepts a session object", () => assert.equal(isHarnessConfig(ok), true));
+  it("rejects null, arrays and primitives that JSON.parse can return", () => {
+    for (const bad of [null, [], 1, "x", true]) assert.equal(isHarnessConfig(bad), false);
+  });
+  it("rejects missing fields and unknown modes", () => {
+    assert.equal(isHarnessConfig({ ...ok, mode: "hack" }), false);
+    assert.equal(isHarnessConfig({ ...ok, sessionId: 1 }), false);
+    const { startedAt: _, ...noStarted } = ok;
+    assert.equal(isHarnessConfig(noStarted), false);
+  });
+});
 
 describe("parseCount", () => {
   it("accepts a positive integer token", () => {

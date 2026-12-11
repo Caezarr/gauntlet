@@ -17,6 +17,7 @@ import {
   buildDesignConfig,
   buildReviewConfig,
   buildSecurityConfig,
+  isHarnessConfig,
   parseCount,
   parseFocusAreas,
   type SessionContext,
@@ -151,14 +152,20 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
         rt.log("No active session found.");
         return;
       }
-      let config: HarnessConfig;
+      let parsed: unknown;
       try {
-        config = JSON.parse(rt.readFile(rt.configPath));
+        parsed = JSON.parse(rt.readFile(rt.configPath));
       } catch (e) {
         rt.error(`[gauntlet] Cannot read session config ${rt.configPath}: ${(e as Error).message}`);
         rt.error("[gauntlet] Delete it or start a new session to overwrite it.");
         return rt.exit(1);
       }
+      if (!isHarnessConfig(parsed)) {
+        rt.error(`[gauntlet] Session config ${rt.configPath} is not a valid gauntlet session.`);
+        rt.error("[gauntlet] Delete it or start a new session to overwrite it.");
+        return rt.exit(1);
+      }
+      const config = parsed;
       rt.log(`\nSession : ${config.sessionId}`);
       rt.log(`Mode    : ${config.mode}`);
       rt.log(`Prompt  : "${config.prompt}"`);

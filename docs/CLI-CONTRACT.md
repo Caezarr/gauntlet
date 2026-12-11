@@ -11,7 +11,7 @@ Lock the Commander surface before major bumps (see issue #11 and Dependabot comm
 | `review` | `--project` | `--focus` |
 | `security` | `--project` | `--severity` |
 | `bugfinder` | `--project` | `--focus`, `--url`, `--browser` |
-| `status` | — | reads `workspace/gauntlet-config.json` |
+| `status` | — | reads `workspace/gauntlet-config.json`; exits 1 if the JSON is corrupt or not a session object |
 
 npm scripts mirror these: `design`, `build`, `review`, `security`, `bugfinder`, `status`.
 
