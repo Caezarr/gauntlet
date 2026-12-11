@@ -40,8 +40,18 @@ describe("CLI → config wiring (no Claude launch)", () => {
   it("design --existing with a missing file exits 1 and never launches", async () => {
     const { state, error } = await runCli(["design", "x", "--existing", "/nope.html"]);
     assert.ok(error instanceof ExitError && error.code === 1);
+    assert.equal(state.ensured, 0);
     assert.equal(state.launched.length, 0);
     assert.match(state.errors[0]!, /File not found: \/nope\.html/);
+  });
+
+  it("design --existing with a directory exits 1 before copying", async () => {
+    const { state, error } = await runCli(["design", "x", "--existing", "/in/dir"], { "/in/dir": "" });
+    assert.ok(error instanceof ExitError && error.code === 1);
+    assert.match(state.errors[0]!, /Not a file: \/in\/dir/);
+    assert.equal(state.ensured, 0);
+    assert.equal(state.copies.length, 0);
+    assert.equal(state.launched.length, 0);
   });
 
   it("build: sprints and optional project", async () => {
@@ -59,6 +69,14 @@ describe("CLI → config wiring (no Claude launch)", () => {
     assert.ok(state.logs.some((l) => l.includes("App dir: /h/workspace/app")));
   });
 
+  it("build: --project pointing at a file exits 1", async () => {
+    const { state, error } = await runCli(["build", "x", "--project", "/readme.md"], { "/readme.md": "# hi" });
+    assert.ok(error instanceof ExitError && error.code === 1);
+    assert.match(state.errors[0]!, /Not a directory: \/readme\.md/);
+    assert.equal(state.ensured, 0);
+    assert.equal(state.launched.length, 0);
+  });
+
   it("review: fixed 3 iterations, focus becomes the prompt", async () => {
     const { state } = await runCli(["review", "--project", "/proj", "--focus", "performance"], PROJECT);
     const cfg = state.launched[0]!;
@@ -67,6 +85,24 @@ describe("CLI → config wiring (no Claude launch)", () => {
     assert.equal(cfg.maxIterations, 3);
     assert.equal(cfg.targetScore, 0);
   });
+
+  for (const focus of ["bug", "performance", "maintainability", "style", "all"]) {
+    it(`review: --focus ${focus} is accepted`, async () => {
+      const { state, error } = await runCli(["review", "--project", "/proj", "--focus", focus], PROJECT);
+      assert.equal(error, undefined);
+      assert.equal(state.launched[0]!.prompt, focus);
+    });
+  }
+
+  for (const focus of ["security", "BUG", "ui"]) {
+    it(`review: --focus "${focus}" exits 1 before touching the workspace`, async () => {
+      const { state, error } = await runCli(["review", "--project", "/proj", "--focus", focus], PROJECT);
+      assert.ok(error instanceof ExitError && error.code === 1);
+      assert.match(state.errors[0]!, /Unknown focus .*Choose from: bug, performance, maintainability, style, all/);
+      assert.equal(state.ensured, 0);
+      assert.equal(state.launched.length, 0);
+    });
+  }
 
   it("security: severity becomes the prompt, risk target 3", async () => {
     const { state } = await runCli(["security", "--project", "/proj", "--severity", "critical"], PROJECT);
@@ -88,6 +124,15 @@ describe("CLI → config wiring (no Claude launch)", () => {
       const { state, error } = await runCli([mode, "--project", "/missing"]);
       assert.ok(error instanceof ExitError && error.code === 1);
       assert.match(state.errors[0]!, /Directory not found: \/missing/);
+      assert.equal(state.ensured, 0);
+      assert.equal(state.launched.length, 0);
+    });
+
+    it(`${mode}: --project pointing at a file exits 1`, async () => {
+      const { state, error } = await runCli([mode, "--project", "/readme.md"], { "/readme.md": "# hi" });
+      assert.ok(error instanceof ExitError && error.code === 1);
+      assert.match(state.errors[0]!, /Not a directory: \/readme\.md/);
+      assert.equal(state.ensured, 0);
       assert.equal(state.launched.length, 0);
     });
   }
@@ -114,9 +159,17 @@ describe("CLI → config wiring (no Claude launch)", () => {
     assert.ok(state.logs.some((l) => l.includes("chromium + firefox + webkit")));
   });
 
+  it("bugfinder: repeated --focus areas spawn one agent each", async () => {
+    const { state } = await runCli(["bugfinder", "--project", "/proj", "--focus", "ui,ui,auth,ui"], PROJECT);
+    const cfg = state.launched[0]!;
+    assert.deepEqual(cfg.focusAreas, ["ui", "auth"]);
+    assert.ok(state.logs.some((l) => l.includes("(2 parallel agents)")));
+  });
+
   it("bugfinder: no valid focus area exits 1", async () => {
     const { state, error } = await runCli(["bugfinder", "--project", "/proj", "--focus", "nope"], PROJECT);
     assert.ok(error instanceof ExitError && error.code === 1);
+    assert.equal(state.ensured, 0);
     assert.equal(state.launched.length, 0);
   });
 
@@ -124,7 +177,7 @@ describe("CLI → config wiring (no Claude launch)", () => {
     ["design", "--iterations"],
     ["build", "--sprints"],
   ] as const) {
-    for (const bad of ["0", "-2", "abc"]) {
+    for (const bad of ["0", "-2", "abc", "15.5", "7abc", "1e2"]) {
       it(`${cmd}: ${flag} ${bad} exits 1 before touching the workspace`, async () => {
         const { state, error } = await runCli([cmd, "x", flag, bad]);
         assert.ok(error instanceof ExitError && error.code === 1);
@@ -139,6 +192,7 @@ describe("CLI → config wiring (no Claude launch)", () => {
     const { state, error } = await runCli(["bugfinder", "--project", "/proj", "--browser", "safari"], PROJECT);
     assert.ok(error instanceof ExitError && error.code === 1);
     assert.match(state.errors[0]!, /Unknown browser "safari"\. Choose from: chromium, firefox, webkit, all/);
+    assert.equal(state.ensured, 0);
     assert.equal(state.launched.length, 0);
   });
 
@@ -153,6 +207,20 @@ describe("CLI → config wiring (no Claude launch)", () => {
     assert.match(state.errors[0]!, /Cannot read session config \/h\/workspace\/gauntlet-config\.json: /);
     assert.deepEqual(state.logs, []);
   });
+
+  for (const [label, body] of [
+    ["null", "null"],
+    ["array", "[]"],
+    ["missing fields", "{}"],
+    ["unknown mode", '{"sessionId":"s","mode":"hack","prompt":"p","startedAt":"t"}'],
+  ] as const) {
+    it(`status: ${label} JSON exits 1 instead of crashing or printing undefined`, async () => {
+      const { state, error } = await runCli(["status"], { "/h/workspace/gauntlet-config.json": body });
+      assert.ok(error instanceof ExitError && error.code === 1);
+      assert.match(state.errors[0]!, /Session config \/h\/workspace\/gauntlet-config\.json is not a valid gauntlet session/);
+      assert.deepEqual(state.logs, []);
+    });
+  }
 
   it("status: prints config and state.md without launching", async () => {
     const { state: first } = await runCli(["review", "--project", "/proj"], PROJECT);

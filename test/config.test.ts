@@ -1,21 +1,65 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildBugfinderConfig, buildDesignConfig, parseFocusAreas, type SessionContext } from "../src/config.js";
+import {
+  buildBugfinderConfig,
+  buildDesignConfig,
+  isHarnessConfig,
+  parseCount,
+  parseFocusAreas,
+  type SessionContext,
+} from "../src/config.js";
 import { ALL_FOCUS_AREAS } from "../src/types.js";
 
 const ctx: SessionContext = { sessionId: "s", startedAt: "t", harnessDir: "/h", workspaceDir: "/h/w" };
+
+describe("isHarnessConfig", () => {
+  const ok = {
+    sessionId: "s",
+    mode: "review",
+    prompt: "all",
+    startedAt: "t",
+    harnessDir: "/h",
+    workspaceDir: "/h/w",
+    maxIterations: 3,
+    targetScore: 0,
+  };
+  it("accepts a session object", () => assert.equal(isHarnessConfig(ok), true));
+  it("rejects null, arrays and primitives that JSON.parse can return", () => {
+    for (const bad of [null, [], 1, "x", true]) assert.equal(isHarnessConfig(bad), false);
+  });
+  it("rejects missing fields and unknown modes", () => {
+    assert.equal(isHarnessConfig({ ...ok, mode: "hack" }), false);
+    assert.equal(isHarnessConfig({ ...ok, sessionId: 1 }), false);
+    const { startedAt: _, ...noStarted } = ok;
+    assert.equal(isHarnessConfig(noStarted), false);
+  });
+});
+
+describe("parseCount", () => {
+  it("accepts a positive integer token", () => {
+    assert.equal(parseCount("1"), 1);
+    assert.equal(parseCount("15"), 15);
+  });
+  it("rejects zero, signs, decimals and trailing junk that parseInt would truncate", () => {
+    for (const bad of ["0", "-2", "+3", "08", "15.5", "7abc", "1e2", "abc", ""]) {
+      assert.equal(Number.isNaN(parseCount(bad)), true, bad);
+    }
+  });
+});
 
 describe("parseFocusAreas", () => {
   it("expands all", () => assert.deepEqual(parseFocusAreas("all"), ALL_FOCUS_AREAS));
   it("trims, keeps order, drops unknowns", () =>
     assert.deepEqual(parseFocusAreas(" perf ,ui,xyz"), ["perf", "ui"]));
+  it("dedupes repeated areas, first-seen order", () =>
+    assert.deepEqual(parseFocusAreas("ui, ui,auth,ui"), ["ui", "auth"]));
   it("is case-sensitive like the original CLI", () => assert.deepEqual(parseFocusAreas("UI"), []));
   it("returns [] for empty input", () => assert.deepEqual(parseFocusAreas(""), []));
 });
 
 describe("config builders", () => {
-  it("design keeps parseInt semantics for --iterations", () => {
-    assert.equal(buildDesignConfig(ctx, "p", { iterations: "7abc" }).maxIterations, 7);
+  it("design accepts a whole-string positive integer for --iterations", () => {
+    assert.equal(buildDesignConfig(ctx, "p", { iterations: "7" }).maxIterations, 7);
   });
   it("bugfinder carries focus areas, url and browser", () => {
     const cfg = buildBugfinderConfig(ctx, {

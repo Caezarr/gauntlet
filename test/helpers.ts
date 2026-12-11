@@ -26,6 +26,8 @@ export function fakeRuntime(files: Record<string, string> = {}) {
     configPath: "/h/workspace/gauntlet-config.json",
     ensureWorkspace: () => void state.ensured++,
     exists: (p) => p in state.files,
+    // Empty-string values are directories; any other content is a file.
+    isDirectory: (p) => state.files[p] === "",
     copyFile: (src, dest) => void state.copies.push([src, dest]),
     readFile: (p) => {
       const v = state.files[p];

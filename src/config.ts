@@ -18,6 +18,25 @@ export interface SessionContext {
   workspaceDir: string;
 }
 
+const HARNESS_MODES: HarnessMode[] = ["design", "build", "review", "security", "bugfinder"];
+
+/**
+ * Shape check for `workspace/gauntlet-config.json`.
+ * `JSON.parse("null")` succeeds, then reading `.sessionId` throws; arrays and
+ * objects missing the fields `status` prints would render as `"undefined"`.
+ */
+export function isHarnessConfig(value: unknown): value is HarnessConfig {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const o = value as Record<string, unknown>;
+  return (
+    typeof o.sessionId === "string" &&
+    typeof o.mode === "string" &&
+    (HARNESS_MODES as readonly string[]).includes(o.mode) &&
+    typeof o.prompt === "string" &&
+    typeof o.startedAt === "string"
+  );
+}
+
 function base(ctx: SessionContext, mode: HarnessMode, prompt: string) {
   return {
     sessionId: ctx.sessionId,
@@ -30,9 +49,15 @@ function base(ctx: SessionContext, mode: HarnessMode, prompt: string) {
   };
 }
 
-/** Parse a CLI integer option, keeping the historical `parseInt(x, 10)` semantics. */
+/**
+ * Parse a CLI integer option (`--iterations`, `--sprints`).
+ * The whole token must be a positive safe integer — `parseInt` would accept
+ * `"15.5"` as 15 and `"7abc"` as 7, which is how NaN/`0` used to leak in.
+ */
 export function parseCount(value: string): number {
-  return parseInt(value, 10);
+  if (!/^[1-9]\d*$/.test(value)) return NaN;
+  const n = Number(value);
+  return Number.isSafeInteger(n) ? n : NaN;
 }
 
 export function buildDesignConfig(
@@ -104,12 +129,18 @@ export function buildBugfinderConfig(
 /**
  * Turn the `--focus` option into a list of bugfinder areas.
  * `"all"` expands to every area; unknown names are dropped silently and the
- * caller rejects an empty result.
+ * caller rejects an empty result. Repeated names are kept once, first-seen
+ * order — otherwise the orchestrator would spawn two `tester-ui` teammates.
  */
 export function parseFocusAreas(focus: string): BugFinderFocus[] {
-  if (focus === "all") return ALL_FOCUS_AREAS;
-  return focus
-    .split(",")
-    .map((s) => s.trim() as BugFinderFocus)
-    .filter((f) => ALL_FOCUS_AREAS.includes(f));
+  if (focus === "all") return [...ALL_FOCUS_AREAS];
+  const seen = new Set<BugFinderFocus>();
+  const areas: BugFinderFocus[] = [];
+  for (const raw of focus.split(",")) {
+    const f = raw.trim() as BugFinderFocus;
+    if (!ALL_FOCUS_AREAS.includes(f) || seen.has(f)) continue;
+    seen.add(f);
+    areas.push(f);
+  }
+  return areas;
 }

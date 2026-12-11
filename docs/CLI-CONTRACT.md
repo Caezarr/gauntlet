@@ -11,7 +11,7 @@ Lock the Commander surface before major bumps (see issue #11 and Dependabot comm
 | `review` | `--project` | `--focus` |
 | `security` | `--project` | `--severity` |
 | `bugfinder` | `--project` | `--focus`, `--url`, `--browser` |
-| `status` | — | reads `workspace/gauntlet-config.json` |
+| `status` | — | reads `workspace/gauntlet-config.json`; exits 1 if the JSON is corrupt or not a session object |
 
 npm scripts mirror these: `design`, `build`, `review`, `security`, `bugfinder`, `status`.
 
@@ -31,11 +31,12 @@ npx tsx src/index.ts bugfinder --help
 
 Expect exit 0 and the command names above in help output. `npm run smoke` runs this block (`scripts/cli-smoke.sh`); `test/cli.test.ts` covers the same contract plus the config each command writes, with an in-memory runtime.
 
-Missing required `--project` on `review` / `security` / `bugfinder` should exit non-zero.
+Missing required `--project` on `review` / `security` / `bugfinder` should exit non-zero. A `--project` that exists but is a file, or a `design --existing` path that is a directory, also exits 1 before the workspace is touched.
 
 Value checks (exit 1 before the workspace is touched):
 
-- `--iterations` / `--sprints`: positive integer.
+- `--iterations` / `--sprints`: whole-token positive integer (`15` yes; `15.5`, `7abc`, `1e2` no).
+- `review --focus`: `bug`, `performance`, `maintainability`, `style` or `all`.
 - `security --severity`: `critical`, `high` or `all`.
 - `bugfinder --browser`: `chromium`, `firefox`, `webkit` or `all`.
 - `bugfinder --url`: absolute `http://` or `https://` URL.
