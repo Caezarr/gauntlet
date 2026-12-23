@@ -20,29 +20,42 @@ export interface SessionContext {
 
 const HARNESS_MODES: HarnessMode[] = ["design", "build", "review", "security", "bugfinder"];
 
+/** Required session strings must be real text — `""` and `"   "` are not a session. */
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+function requireText(label: string, value: string): string {
+  if (!isNonEmptyString(value)) {
+    throw new Error(`${label} must be a non-empty string`);
+  }
+  return value;
+}
+
 /**
  * Shape check for `workspace/gauntlet-config.json`.
  * `JSON.parse("null")` succeeds, then reading `.sessionId` throws; arrays and
  * objects missing the fields `status` prints would render as `"undefined"`.
+ * Empty or whitespace-only `sessionId` / `prompt` / `startedAt` are not a session.
  */
 export function isHarnessConfig(value: unknown): value is HarnessConfig {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const o = value as Record<string, unknown>;
   return (
-    typeof o.sessionId === "string" &&
+    isNonEmptyString(o.sessionId) &&
     typeof o.mode === "string" &&
     (HARNESS_MODES as readonly string[]).includes(o.mode) &&
-    typeof o.prompt === "string" &&
-    typeof o.startedAt === "string"
+    isNonEmptyString(o.prompt) &&
+    isNonEmptyString(o.startedAt)
   );
 }
 
 function base(ctx: SessionContext, mode: HarnessMode, prompt: string) {
   return {
-    sessionId: ctx.sessionId,
+    sessionId: requireText("sessionId", ctx.sessionId),
     mode,
-    prompt,
-    startedAt: ctx.startedAt,
+    prompt: requireText("prompt", prompt),
+    startedAt: requireText("startedAt", ctx.startedAt),
     harnessDir: ctx.harnessDir,
     workspaceDir: ctx.workspaceDir,
     targetScore: TARGET_SCORES[mode],
