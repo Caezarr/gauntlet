@@ -33,6 +33,18 @@ describe("isHarnessConfig", () => {
     const { startedAt: _, ...noStarted } = ok;
     assert.equal(isHarnessConfig(noStarted), false);
   });
+  it("rejects empty and whitespace-only sessionId, prompt and startedAt", () => {
+    for (const field of ["sessionId", "prompt", "startedAt"] as const) {
+      assert.equal(isHarnessConfig({ ...ok, [field]: "" }), false, `${field} empty`);
+      assert.equal(isHarnessConfig({ ...ok, [field]: "   " }), false, `${field} spaces`);
+      assert.equal(isHarnessConfig({ ...ok, [field]: "\n\t" }), false, `${field} newline/tab`);
+    }
+  });
+  it("still accepts a required string that has surrounding whitespace but also text", () => {
+    assert.equal(isHarnessConfig({ ...ok, prompt: "  all  " }), true);
+    assert.equal(isHarnessConfig({ ...ok, sessionId: " s " }), true);
+    assert.equal(isHarnessConfig({ ...ok, startedAt: " t " }), true);
+  });
 });
 
 describe("parseCount", () => {
@@ -60,6 +72,17 @@ describe("parseFocusAreas", () => {
 describe("config builders", () => {
   it("design accepts a whole-string positive integer for --iterations", () => {
     assert.equal(buildDesignConfig(ctx, "p", { iterations: "7" }).maxIterations, 7);
+  });
+  it("builders reject empty or whitespace-only sessionId, prompt and startedAt", () => {
+    assert.throws(
+      () => buildDesignConfig({ ...ctx, sessionId: "" }, "p", { iterations: "1" }),
+      /sessionId must be a non-empty string/,
+    );
+    assert.throws(
+      () => buildDesignConfig({ ...ctx, startedAt: "  " }, "p", { iterations: "1" }),
+      /startedAt must be a non-empty string/,
+    );
+    assert.throws(() => buildDesignConfig(ctx, "\n", { iterations: "1" }), /prompt must be a non-empty string/);
   });
   it("bugfinder carries focus areas, url and browser", () => {
     const cfg = buildBugfinderConfig(ctx, {

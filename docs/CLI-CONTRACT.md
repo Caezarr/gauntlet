@@ -40,6 +40,8 @@ Value checks (exit 1 before the workspace is touched):
 - `security --severity`: `critical`, `high` or `all`.
 - `bugfinder --browser`: `chromium`, `firefox`, `webkit` or `all`.
 - `bugfinder --url`: absolute `http://` or `https://` URL.
+- `design` / `build` prompt: non-empty after trim (`""` and `"   "` no).
+- `status`: `sessionId`, `prompt` and `startedAt` must be non-empty after trim.
 
 The orchestrator is started with `claude <instruction>` as an argv array (no shell), so the harness path may contain spaces, quotes or `$`.
 
