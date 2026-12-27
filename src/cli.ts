@@ -62,6 +62,14 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     return dir;
   };
 
+  /** Exit(1) unless a positional prompt is real text — `""` and `"   "` are not a session. */
+  const requirePrompt = (prompt: string): void => {
+    if (prompt.trim() === "") {
+      rt.error("[gauntlet] prompt must be a non-empty string");
+      rt.exit(1);
+    }
+  };
+
   /** Exit(1) unless a count option (--iterations, --sprints) is a positive integer. */
   const requireCount = (flag: string, value: string): void => {
     const n = parseCount(value);
@@ -100,6 +108,7 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .option("--iterations <n>", "Max iterations", DEFAULT_ITERATIONS.design)
     .option("--existing <path>", "Existing HTML file to refine instead of starting fresh")
     .action((prompt: string, opts) => {
+      requirePrompt(prompt);
       requireCount("--iterations", opts.iterations);
 
       let existingSrc: string | undefined;
@@ -139,6 +148,7 @@ export function createProgram({ runtime: rt, newSessionId, now }: CliDeps): Comm
     .option("--sprints <n>", "Max QA sprints", DEFAULT_ITERATIONS.build)
     .option("--project <path>", "Existing project to improve instead of building fresh")
     .action((prompt: string, opts) => {
+      requirePrompt(prompt);
       requireCount("--sprints", opts.sprints);
 
       let targetDir: string | undefined;

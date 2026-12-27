@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - README rewritten problem-first.
 
 ### Fixed
+- Browser runner (`scripts/browser.js`) rejects `--flag` with a missing value (end of argv or another `--flag` next) instead of treating the next token as the value.
+- Browser runner rejects unknown `--browser` names (and inherited names like `constructor`) instead of falling back to Chromium.
+- Browser runner creates the `--output` directory before writing results, and always `browser.close()`s in a `finally` so Playwright processes do not leak on failure.
+- `status` and config builders reject empty or whitespace-only `sessionId`, `prompt` and `startedAt` instead of treating them as a valid session.
 - Harness directory now resolves correctly when the install path contains spaces.
 - `design --iterations` and `build --sprints` reject `0`, negative and non-numeric values instead of writing `NaN`/`0` into the session config.
 - `design --iterations` and `build --sprints` reject partial numbers (`15.5`, `7abc`, `1e2`) instead of truncating them with `parseInt`.

@@ -8,6 +8,18 @@ import { launchArgs, launchInstruction } from "../src/runtime.js";
 const PROJECT = { "/proj": "" };
 
 describe("CLI → config wiring (no Claude launch)", () => {
+  for (const cmd of ["design", "build"] as const) {
+    for (const prompt of ["", "   "]) {
+      it(`${cmd}: ${JSON.stringify(prompt)} prompt exits 1 before touching the workspace`, async () => {
+        const { state, error } = await runCli([cmd, prompt]);
+        assert.ok(error instanceof ExitError && error.code === 1);
+        assert.match(state.errors[0]!, /prompt must be a non-empty string/);
+        assert.equal(state.ensured, 0);
+        assert.equal(state.launched.length, 0);
+      });
+    }
+  }
+
   it("design: defaults, target 32/40, launches once", async () => {
     const { state, error } = await runCli(["design", "a dashboard"]);
     assert.equal(error, undefined);
@@ -213,6 +225,9 @@ describe("CLI → config wiring (no Claude launch)", () => {
     ["array", "[]"],
     ["missing fields", "{}"],
     ["unknown mode", '{"sessionId":"s","mode":"hack","prompt":"p","startedAt":"t"}'],
+    ["empty sessionId", '{"sessionId":"","mode":"review","prompt":"p","startedAt":"t"}'],
+    ["whitespace prompt", '{"sessionId":"s","mode":"review","prompt":"   ","startedAt":"t"}'],
+    ["whitespace startedAt", '{"sessionId":"s","mode":"review","prompt":"p","startedAt":"\\n"}'],
   ] as const) {
     it(`status: ${label} JSON exits 1 instead of crashing or printing undefined`, async () => {
       const { state, error } = await runCli(["status"], { "/h/workspace/gauntlet-config.json": body });
