@@ -61,6 +61,11 @@ describe("parseCount", () => {
 
 describe("parseFocusAreas", () => {
   it("expands all", () => assert.deepEqual(parseFocusAreas("all"), ALL_FOCUS_AREAS));
+  it("expands a padded all token", () => assert.deepEqual(parseFocusAreas(" all "), ALL_FOCUS_AREAS));
+  it("expands all even when mixed with other tokens", () => {
+    assert.deepEqual(parseFocusAreas("all,ui"), ALL_FOCUS_AREAS);
+    assert.deepEqual(parseFocusAreas("ui, all,bogus"), ALL_FOCUS_AREAS);
+  });
   it("trims, keeps order, drops unknowns", () =>
     assert.deepEqual(parseFocusAreas(" perf ,ui,xyz"), ["perf", "ui"]));
   it("dedupes repeated areas, first-seen order", () =>

@@ -169,6 +169,21 @@ describe("bugfinder aggregation", () => {
     assert.ok(validateAggregation(report({ quality_score: 9 })).some((e) => e.startsWith("quality_score")));
   });
 
+  it("flags an unknown severity instead of scoring the report as clean", () => {
+    const r = report({
+      bugs: [{ ...bug("api-1", "minor"), severity: "high" as "minor" }],
+      total_bugs: 1,
+      major: 0,
+      minor: 0,
+      quality_score: 10,
+    });
+    const errors = validateAggregation(r);
+    assert.ok(
+      errors.some((e) => e.includes("unknown severity") && e.includes("high")),
+      errors.join("; "),
+    );
+  });
+
   it("rubric bands", () => {
     assert.deepEqual(qualityScoreBounds({ critical: 0, major: 0, minor: 0 }), [10, 10]);
     assert.deepEqual(qualityScoreBounds({ critical: 0, major: 0, minor: 4 }), [8, 9]);

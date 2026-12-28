@@ -29,20 +29,33 @@ import path from "path";
 const args = process.argv.slice(2);
 
 /**
- * Read `--flag value` from argv.
+ * Read `--flag value` or `--flag=value` from argv.
  * Missing flag → null (caller applies a default).
- * Flag present without a value (end of argv, or next token is another `--flag`)
- * → exit so the next token is not silently treated as the value.
+ * Flag present without a value (end of argv, empty `--flag=`, or next token is
+ * another `--flag`) → exit so the next token is not silently treated as the
+ * value, and so `--browser=firefox` is not ignored in favour of Chromium.
  */
 const get = (flag) => {
-  const i = args.indexOf(flag);
-  if (i < 0) return null;
-  const value = args[i + 1];
-  if (value === undefined || value.startsWith("--")) {
-    console.error(`ERROR: ${flag} requires a value`);
-    process.exit(1);
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i];
+    if (token === flag) {
+      const value = args[i + 1];
+      if (value === undefined || value.startsWith("--")) {
+        console.error(`ERROR: ${flag} requires a value`);
+        process.exit(1);
+      }
+      return value;
+    }
+    if (token.startsWith(flag + "=")) {
+      const value = token.slice(flag.length + 1);
+      if (value === "") {
+        console.error(`ERROR: ${flag} requires a value`);
+        process.exit(1);
+      }
+      return value;
+    }
   }
-  return value;
+  return null;
 };
 
 const url = get("--url") || "http://localhost:3000";

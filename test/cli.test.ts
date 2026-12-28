@@ -185,6 +185,13 @@ describe("CLI → config wiring (no Claude launch)", () => {
     assert.equal(state.launched.length, 0);
   });
 
+  it("bugfinder: --focus all,ui expands to every area instead of only ui", async () => {
+    const { state, error } = await runCli(["bugfinder", "--project", "/proj", "--focus", "all,ui"], PROJECT);
+    assert.equal(error, undefined);
+    assert.deepEqual(state.launched[0]!.focusAreas, ALL_FOCUS_AREAS);
+    assert.ok(state.logs.some((l) => l.includes("(6 parallel agents)")));
+  });
+
   for (const [cmd, flag] of [
     ["design", "--iterations"],
     ["build", "--sprints"],

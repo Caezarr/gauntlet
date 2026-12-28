@@ -169,6 +169,7 @@ export function validateValidationMessage(
 // ── Bugfinder aggregation ───────────────────────────────────────
 
 export type Severity = "critical" | "major" | "minor";
+export const SEVERITIES: readonly Severity[] = ["critical", "major", "minor"];
 
 export interface SeverityCounts {
   critical: number;
@@ -182,6 +183,7 @@ export function countCanonicalBugs(bugs: BugAggregation["bugs"]): SeverityCounts
   const counts: SeverityCounts = { critical: 0, major: 0, minor: 0, total: 0 };
   for (const bug of bugs) {
     if (bug.duplicate_of) continue;
+    if (!(SEVERITIES as readonly string[]).includes(bug.severity)) continue;
     counts[bug.severity] += 1;
     counts.total += 1;
   }
@@ -204,7 +206,7 @@ export function qualityScoreBounds(c: Omit<SeverityCounts, "total">): [number, n
 export function validateAggregation(msg: BugAggregation): string[] {
   const errors: string[] = [];
   const counts = countCanonicalBugs(msg.bugs);
-  for (const key of ["critical", "major", "minor"] as const) {
+  for (const key of SEVERITIES) {
     if (msg[key] !== counts[key]) errors.push(`${key}: reported ${msg[key]}, counted ${counts[key]}`);
   }
   if (msg.total_bugs !== counts.total) {
@@ -213,6 +215,9 @@ export function validateAggregation(msg: BugAggregation): string[] {
 
   const canonicalIds = new Set(msg.bugs.filter((b) => !b.duplicate_of).map((b) => b.id));
   for (const bug of msg.bugs) {
+    if (!(SEVERITIES as readonly string[]).includes(bug.severity)) {
+      errors.push(`${bug.id}: unknown severity "${bug.severity}"`);
+    }
     if (bug.duplicate_of && !canonicalIds.has(bug.duplicate_of)) {
       errors.push(`${bug.id}: duplicate_of "${bug.duplicate_of}" is not a canonical bug`);
     }

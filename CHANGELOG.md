@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - README rewritten problem-first.
 
 ### Fixed
+- Bugfinder `--focus all,ui` (or `" all "`) expands to every area instead of silently testing only `ui` / failing with "no valid focus areas".
+- Aggregation validation rejects unknown bug severities (e.g. `"high"`) instead of treating them as zero-bucket bugs and allowing a 10/10 quality score.
+- Browser runner reads `--flag=value` (e.g. `--browser=firefox`, `--script=/tmp/t.js`) instead of ignoring it and defaulting to Chromium / reporting `--script is required`.
 - Browser runner (`scripts/browser.js`) rejects `--flag` with a missing value (end of argv or another `--flag` next) instead of treating the next token as the value.
 - Browser runner rejects unknown `--browser` names (and inherited names like `constructor`) instead of falling back to Chromium.
 - Browser runner creates the `--output` directory before writing results, and always `browser.close()`s in a `finally` so Playwright processes do not leak on failure.

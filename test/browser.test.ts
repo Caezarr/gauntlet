@@ -66,3 +66,24 @@ describe("scripts/browser.js unknown --browser rejection", () => {
     });
   }
 });
+
+describe("scripts/browser.js --flag=value form", () => {
+  it("honours --script=path so a missing --script token is not reported", () => {
+    const r = run(["--script=/tmp/test.js", "--browser", "safari"]);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /ERROR: unknown browser "safari"/);
+    assert.doesNotMatch(r.stderr, /--script is required/);
+  });
+
+  it("honours --browser=engine instead of silently defaulting to chromium", () => {
+    const r = run(["--script", "/tmp/test.js", "--browser=safari"]);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /ERROR: unknown browser "safari"/);
+  });
+
+  it("exits 1 when --browser= is present with an empty value", () => {
+    const r = run(["--script", "/tmp/test.js", "--browser="]);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /ERROR: --browser requires a value/);
+  });
+});
