@@ -39,6 +39,7 @@ Value checks (exit 1 before the workspace is touched):
 - `review --focus`: `bug`, `performance`, `maintainability`, `style` or `all`.
 - `security --severity`: `critical`, `high` or `all`.
 - `bugfinder --browser`: `chromium`, `firefox`, `webkit` or `all`.
+- `bugfinder --focus`: `all` (alone, padded, or mixed with other tokens) expands to every area; unknown names are dropped.
 - `bugfinder --url`: absolute `http://` or `https://` URL.
 - `design` / `build` prompt: non-empty after trim (`""` and `"   "` no).
 - `status`: `sessionId`, `prompt` and `startedAt` must be non-empty after trim.
