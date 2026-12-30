@@ -76,8 +76,10 @@ export function launchArgs(config: HarnessConfig, configPath: string, harnessDir
 
 /** The single instruction the orchestrator session starts from. */
 export function launchInstruction(config: HarnessConfig, configPath: string, harnessDir: string): string {
+  // JSON.stringify quotes spaces, quotes and backslashes so Claude sees one path.
+  const protocol = path.join(harnessDir, "CLAUDE.md");
   return (
-    `Read ${configPath} then run the ${config.mode} harness ` +
-    `as described in ${harnessDir}/CLAUDE.md. Session: ${config.sessionId}.`
+    `Read ${JSON.stringify(configPath)} then run the ${config.mode} harness ` +
+    `as described in ${JSON.stringify(protocol)}. Session: ${config.sessionId}.`
   );
 }

@@ -26,6 +26,47 @@ import { writeFileSync, mkdirSync, existsSync } from "fs";
 import { createRequire } from "module";
 import path from "path";
 
+/** Keep in sync with `src/browser-results.ts` (unit-tested). */
+function screenshotFilename(index, label) {
+  const safe = String(label ?? "")
+    .replace(/[^\w.-]+/g, "-")
+    .replace(/\.\.+/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^[.-]+|[.-]+$/g, "")
+    .slice(0, 80);
+  return `${index}-${safe || "shot"}.png`;
+}
+
+function screenshotPath(screenshotsDir, index, label) {
+  const dir = path.resolve(screenshotsDir);
+  const name = screenshotFilename(index, label);
+  const filepath = path.resolve(dir, name);
+  const rel = path.relative(dir, filepath);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    return path.join(dir, `${index}-shot.png`);
+  }
+  return filepath;
+}
+
+/** Keep in sync with `src/browser-results.ts` (unit-tested). */
+function runnerExitCode(results) {
+  if (!results || !Array.isArray(results.errors) || results.errors.length > 0) return 1;
+  return 0;
+}
+
+function summarizeResults(results) {
+  const bugs = Array.isArray(results?.bugs) ? results.bugs.length : 0;
+  const passed = Array.isArray(results?.passed) ? results.passed.length : 0;
+  const errors = Array.isArray(results?.errors) ? results.errors.length : 0;
+  if (!results || errors > 0) {
+    return `${errors} runner error(s), ${bugs} bug(s) recorded — not a clean scan`;
+  }
+  if (bugs === 0) {
+    return `0 bugs, ${passed} pass(es) — clean scan`;
+  }
+  return `${bugs} bug(s), ${passed} pass(es), 0 errors`;
+}
+
 const args = process.argv.slice(2);
 
 /**
@@ -129,8 +170,7 @@ async function run() {
        * Never take screenshots just to document normal state.
        */
       screenshot: async (label) => {
-        const filename = `${screenshotIndex++}-${label.replace(/\s+/g, "-")}.png`;
-        const filepath = path.join(screenshotsDir, filename);
+        const filepath = screenshotPath(screenshotsDir, screenshotIndex++, label);
         await page.screenshot({ path: filepath, fullPage: true });
         results.screenshots.push({ label, path: filepath });
         return filepath;
@@ -213,11 +253,16 @@ async function run() {
   }
 
   writeResults();
+  const summary = summarizeResults(results);
+  console.log(summary);
   console.log(JSON.stringify(results, null, 2));
+  const code = runnerExitCode(results);
+  if (code !== 0) process.exit(code);
 }
 
 run().catch((e) => {
   results.errors.push(`Runner crashed: ${e.message}`);
   writeResults();
+  console.error(summarizeResults(results));
   process.exit(1);
 });

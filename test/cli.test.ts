@@ -267,8 +267,20 @@ describe("launch instruction", () => {
     );
     assert.equal(
       text,
-      "Read /h/workspace/gauntlet-config.json then run the security harness as described in /h/CLAUDE.md. Session: abc.",
+      'Read "/h/workspace/gauntlet-config.json" then run the security harness as described in "/h/CLAUDE.md". Session: abc.',
     );
+  });
+
+  it("quotes harness paths so spaces are one path, not two tokens", () => {
+    const harnessDir = "/Users/me/my tools/gauntlet";
+    const configPath = `${harnessDir}/workspace/gauntlet-config.json`;
+    const text = launchInstruction({ sessionId: "abc", mode: "review" } as never, configPath, harnessDir);
+    assert.equal(
+      text,
+      'Read "/Users/me/my tools/gauntlet/workspace/gauntlet-config.json" then run the review harness as described in "/Users/me/my tools/gauntlet/CLAUDE.md". Session: abc.',
+    );
+    assert.ok(text.includes('"/Users/me/my tools/gauntlet/CLAUDE.md"'));
+    assert.doesNotMatch(text, /Read \/Users\/me\/my tools\//);
   });
 });
 
@@ -279,7 +291,7 @@ describe("launch arguments", () => {
     const args = launchArgs({ sessionId: "abc", mode: "review" } as never, configPath, harnessDir);
     assert.equal(args.length, 1);
     assert.equal(args[0], launchInstruction({ sessionId: "abc", mode: "review" } as never, configPath, harnessDir));
-    assert.ok(args[0]!.includes('my "tools"/$HOME/`id`/CLAUDE.md'));
+    assert.ok(args[0]!.includes(JSON.stringify(`${harnessDir}/CLAUDE.md`)));
   });
 });
 
