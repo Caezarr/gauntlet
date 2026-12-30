@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - README rewritten problem-first.
 
 ### Fixed
+- Aggregation rejects malformed specialist output (missing `bugs` / `areas_tested`, duplicate ids, non-integer `quality_score`) instead of throwing or scoring it as a clean 10/10.
+- `validateBugReport` treats an empty `bugs` list with `total: 0` as zero findings, but rejects a claimed total when the list is empty or missing.
 - Bugfinder `--focus all,ui` (or `" all "`) expands to every area instead of silently testing only `ui` / failing with "no valid focus areas".
 - Aggregation validation rejects unknown bug severities (e.g. `"high"`) instead of treating them as zero-bucket bugs and allowing a 10/10 quality score.
 - Browser runner reads `--flag=value` (e.g. `--browser=firefox`, `--script=/tmp/t.js`) instead of ignoring it and defaulting to Chromium / reporting `--script is required`.

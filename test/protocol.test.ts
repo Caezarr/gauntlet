@@ -10,10 +10,11 @@ import {
   qualityScoreBounds,
   securityTargetMet,
   validateAggregation,
+  validateBugReport,
   validateValidationMessage,
   validatorGate,
 } from "../src/protocol.js";
-import type { BugAggregation, ValidationMessage } from "../src/types.js";
+import type { BugAggregation, BugReport, ValidationMessage } from "../src/types.js";
 
 const design = (total: number, plateau = false) => ({
   scores: { design_quality: 0, originality: 0, craft: 0, functionality: 0, total },
@@ -184,6 +185,55 @@ describe("bugfinder aggregation", () => {
     );
   });
 
+  it("accepts a genuine empty report (zero findings, score 10)", () => {
+    assert.deepEqual(
+      validateAggregation(
+        report({ bugs: [], total_bugs: 0, critical: 0, major: 0, minor: 0, quality_score: 10 }),
+      ),
+      [],
+    );
+  });
+
+  it("returns errors instead of throwing when bugs is missing or not an array", () => {
+    for (const bugs of [undefined, null, "nope"]) {
+      const errors = validateAggregation(report({ bugs: bugs as never }));
+      assert.ok(
+        errors.some((e) => /bugs must be an array/.test(e)),
+        `bugs=${String(bugs)}: ${errors.join("; ")}`,
+      );
+    }
+  });
+
+  it("returns errors instead of throwing when areas_tested is missing", () => {
+    const errors = validateAggregation(report({ areas_tested: undefined as never }));
+    assert.ok(errors.some((e) => /areas_tested must be an array/.test(e)), errors.join("; "));
+  });
+
+  it("rejects NaN / non-integer quality_score instead of treating it as in-band", () => {
+    const nanErrors = validateAggregation(report({ quality_score: Number.NaN }));
+    assert.ok(
+      nanErrors.some((e) => /quality_score/.test(e) && /not an integer/.test(e)),
+      nanErrors.join("; "),
+    );
+    const fracErrors = validateAggregation(report({ quality_score: 6.5 }));
+    assert.ok(
+      fracErrors.some((e) => /quality_score/.test(e) && /not an integer/.test(e)),
+      fracErrors.join("; "),
+    );
+  });
+
+  it("flags duplicate bug ids", () => {
+    const r = report({
+      bugs: [bug("api-1", "minor"), bug("api-1", "minor")],
+      total_bugs: 2,
+      major: 0,
+      minor: 2,
+      quality_score: 8,
+    });
+    const errors = validateAggregation(r);
+    assert.ok(errors.some((e) => e.includes("api-1") && /duplicate id/.test(e)), errors.join("; "));
+  });
+
   it("rubric bands", () => {
     assert.deepEqual(qualityScoreBounds({ critical: 0, major: 0, minor: 0 }), [10, 10]);
     assert.deepEqual(qualityScoreBounds({ critical: 0, major: 0, minor: 4 }), [8, 9]);
@@ -191,5 +241,54 @@ describe("bugfinder aggregation", () => {
     assert.deepEqual(qualityScoreBounds({ critical: 0, major: 3, minor: 0 }), [6, 7]);
     assert.deepEqual(qualityScoreBounds({ critical: 0, major: 4, minor: 0 }), [4, 5]);
     assert.deepEqual(qualityScoreBounds({ critical: 1, major: 0, minor: 0 }), [0, 5]);
+  });
+});
+
+describe("specialist BUG_REPORT", () => {
+  const specialist = (over: Partial<BugReport> = {}): BugReport => ({
+    type: "BUG_REPORT",
+    area: "ui",
+    bugs: [],
+    total: 0,
+    coverage_notes: "smoke",
+    ...over,
+  });
+
+  it("accepts a genuine empty report (zero findings)", () => {
+    assert.deepEqual(validateBugReport(specialist()), []);
+  });
+
+  it("rejects a claimed total when the bugs list is empty", () => {
+    const errors = validateBugReport(specialist({ total: 3 }));
+    assert.ok(errors.some((e) => e.startsWith("total:")), errors.join("; "));
+  });
+
+  it("returns errors instead of throwing when bugs is missing or not an array", () => {
+    for (const bugs of [undefined, null, "nope"]) {
+      const errors = validateBugReport(specialist({ bugs: bugs as never }));
+      assert.ok(errors.some((e) => /bugs must be an array/.test(e)), errors.join("; "));
+    }
+  });
+
+  it("rejects an unknown area and empty ids", () => {
+    const errors = validateBugReport(
+      specialist({
+        area: "frontend" as "ui",
+        bugs: [
+          {
+            id: "  ",
+            severity: "minor",
+            title: "layout",
+            description: "",
+            steps_to_reproduce: "",
+            expected: "",
+            actual: "",
+          },
+        ],
+        total: 1,
+      }),
+    );
+    assert.ok(errors.some((e) => /area "frontend"/.test(e)), errors.join("; "));
+    assert.ok(errors.some((e) => /missing a non-empty id/.test(e)), errors.join("; "));
   });
 });

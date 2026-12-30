@@ -123,7 +123,9 @@ flowchart LR
   are within ±1 and the latest is ≥ 28 (`detectPlateau()`).
 - **Aggregation invariants.** Duplicates carry `duplicate_of` and are excluded
   from counts; the quality score must fall in the rubric band for the counts
-  (`validateAggregation()`).
+  (`validateAggregation()`). A tester's `BUG_REPORT` is checked first
+  (`validateBugReport()`): an empty list with `total: 0` is zero findings;
+  a missing list or a mismatched total is malformed output, not a clean scan.
 
 ## Data passed between agents
 
@@ -156,6 +158,7 @@ contract, and the sync test checks it shows every type it declares.
 | Applied fix is wrong or incomplete | `RECHECK.passed = false`, `remaining_issues` counts it |
 | Score never reaches target | Loop ends at the iteration / sprint cap or on plateau; the best design iteration is kept |
 | Tester cannot reach the app | Tester tries to start it from the project scripts; see `docs/TROUBLESHOOTING.md` §5 |
+| Tester returns malformed or empty-but-claimed output | `validateBugReport` / `validateAggregation` return errors; the orchestrator must not treat it as a 10/10 clean scan |
 | Session hangs | `state.md` and `messages.jsonl` show the last step; usually a pending permission prompt (§6) |
 
 There is no automatic retry of a whole session: each run gets a fresh session

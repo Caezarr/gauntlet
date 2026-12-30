@@ -13,12 +13,14 @@
 import type {
   AgentRole,
   BugAggregation,
+  BugReport,
   DesignScoreMessage,
   EvaluationMessage,
   HarnessMode,
   MessageType,
   ValidationMessage,
 } from "./types.js";
+import { ALL_FOCUS_AREAS } from "./types.js";
 
 // ── Targets ─────────────────────────────────────────────────────
 
@@ -179,9 +181,11 @@ export interface SeverityCounts {
 }
 
 /** Count canonical bugs only — entries with `duplicate_of` are excluded. */
-export function countCanonicalBugs(bugs: BugAggregation["bugs"]): SeverityCounts {
+export function countCanonicalBugs(bugs: BugAggregation["bugs"] | null | undefined): SeverityCounts {
   const counts: SeverityCounts = { critical: 0, major: 0, minor: 0, total: 0 };
+  if (!Array.isArray(bugs)) return counts;
   for (const bug of bugs) {
+    if (!bug || typeof bug !== "object") continue;
     if (bug.duplicate_of) continue;
     if (!(SEVERITIES as readonly string[]).includes(bug.severity)) continue;
     counts[bug.severity] += 1;
@@ -202,9 +206,66 @@ export function qualityScoreBounds(c: Omit<SeverityCounts, "total">): [number, n
   return [0, 5];
 }
 
+/**
+ * Invariants the orchestrator checks on a BUG_REPORT from one tester.
+ * An empty `bugs` list with `total: 0` is a real zero-findings report.
+ * Missing / non-array `bugs`, a total that does not match the list, or
+ * unknown severities are malformed output — not a clean scan.
+ */
+export function validateBugReport(msg: BugReport): string[] {
+  if (msg == null || typeof msg !== "object") {
+    return ["BUG_REPORT is missing or not an object"];
+  }
+  const errors: string[] = [];
+  if (!(ALL_FOCUS_AREAS as readonly string[]).includes(msg.area)) {
+    errors.push(`area "${msg.area}" is not a known focus area`);
+  }
+  if (!Array.isArray(msg.bugs)) {
+    errors.push("bugs must be an array");
+    return errors;
+  }
+  if (!Number.isInteger(msg.total) || msg.total !== msg.bugs.length) {
+    errors.push(`total: reported ${msg.total}, counted ${msg.bugs.length}`);
+  }
+
+  const seenIds = new Set<string>();
+  for (const [i, bug] of msg.bugs.entries()) {
+    if (!bug || typeof bug !== "object") {
+      errors.push(`bugs[${i}] is not an object`);
+      continue;
+    }
+    const id = bug.id;
+    if (typeof id !== "string" || id.trim() === "") {
+      errors.push(`bugs[${i}] is missing a non-empty id`);
+    } else if (seenIds.has(id)) {
+      errors.push(`${id}: duplicate id`);
+    } else {
+      seenIds.add(id);
+    }
+    if (!(SEVERITIES as readonly string[]).includes(bug.severity)) {
+      errors.push(`${id ?? `bugs[${i}]`}: unknown severity "${bug.severity}"`);
+    }
+    if (typeof bug.title !== "string" || bug.title.trim() === "") {
+      errors.push(`${id ?? `bugs[${i}]`}: missing title`);
+    }
+  }
+  return errors;
+}
+
 /** Invariants the orchestrator checks on a BUG_AGGREGATION message. */
 export function validateAggregation(msg: BugAggregation): string[] {
+  if (msg == null || typeof msg !== "object") {
+    return ["BUG_AGGREGATION is missing or not an object"];
+  }
   const errors: string[] = [];
+  if (!Array.isArray(msg.bugs)) {
+    errors.push("bugs must be an array");
+  }
+  if (!Array.isArray(msg.areas_tested)) {
+    errors.push("areas_tested must be an array");
+  }
+  if (!Array.isArray(msg.bugs) || !Array.isArray(msg.areas_tested)) return errors;
+
   const counts = countCanonicalBugs(msg.bugs);
   for (const key of SEVERITIES) {
     if (msg[key] !== counts[key]) errors.push(`${key}: reported ${msg[key]}, counted ${counts[key]}`);
@@ -213,22 +274,41 @@ export function validateAggregation(msg: BugAggregation): string[] {
     errors.push(`total_bugs: reported ${msg.total_bugs}, counted ${counts.total}`);
   }
 
-  const canonicalIds = new Set(msg.bugs.filter((b) => !b.duplicate_of).map((b) => b.id));
-  for (const bug of msg.bugs) {
+  const canonicalIds = new Set(
+    msg.bugs.filter((b) => b && typeof b === "object" && !b.duplicate_of).map((b) => b.id),
+  );
+  const seenIds = new Set<string>();
+  for (const [i, bug] of msg.bugs.entries()) {
+    if (!bug || typeof bug !== "object") {
+      errors.push(`bugs[${i}] is not an object`);
+      continue;
+    }
+    const id = bug.id;
+    if (typeof id !== "string" || id.trim() === "") {
+      errors.push(`bugs[${i}] is missing a non-empty id`);
+    } else if (seenIds.has(id)) {
+      errors.push(`${id}: duplicate id`);
+    } else {
+      seenIds.add(id);
+    }
     if (!(SEVERITIES as readonly string[]).includes(bug.severity)) {
-      errors.push(`${bug.id}: unknown severity "${bug.severity}"`);
+      errors.push(`${id}: unknown severity "${bug.severity}"`);
     }
     if (bug.duplicate_of && !canonicalIds.has(bug.duplicate_of)) {
-      errors.push(`${bug.id}: duplicate_of "${bug.duplicate_of}" is not a canonical bug`);
+      errors.push(`${id}: duplicate_of "${bug.duplicate_of}" is not a canonical bug`);
     }
     if (!msg.areas_tested.includes(bug.area)) {
-      errors.push(`${bug.id}: area "${bug.area}" was not tested`);
+      errors.push(`${id}: area "${bug.area}" was not tested`);
     }
   }
 
-  const [lo, hi] = qualityScoreBounds(counts);
-  if (msg.quality_score < lo || msg.quality_score > hi) {
-    errors.push(`quality_score ${msg.quality_score} outside rubric band [${lo}, ${hi}]`);
+  if (typeof msg.quality_score !== "number" || !Number.isInteger(msg.quality_score)) {
+    errors.push(`quality_score ${msg.quality_score} is not an integer`);
+  } else {
+    const [lo, hi] = qualityScoreBounds(counts);
+    if (msg.quality_score < lo || msg.quality_score > hi) {
+      errors.push(`quality_score ${msg.quality_score} outside rubric band [${lo}, ${hi}]`);
+    }
   }
   return errors;
 }
