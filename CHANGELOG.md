@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - README rewritten problem-first.
 
 ### Fixed
+- Launch instruction quotes config and `CLAUDE.md` paths so a harness directory with spaces is one path, not two tokens.
+- Browser screenshot labels cannot traverse out of the screenshots directory (`../`, slashes).
 - Validator gate rejects partial evidence: every finding must be approved or rejected with a non-empty reason before the Implementer may run. Missing `approved`/`rejected` arrays return errors instead of throwing.
 - Aggregation rejects malformed specialist output (missing `bugs` / `areas_tested`, duplicate ids, non-integer `quality_score`) instead of throwing or scoring it as a clean 10/10.
 - `validateBugReport` treats an empty `bugs` list with `total: 0` as zero findings, but rejects a claimed total when the list is empty or missing.

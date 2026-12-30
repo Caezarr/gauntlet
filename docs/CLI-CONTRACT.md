@@ -44,7 +44,7 @@ Value checks (exit 1 before the workspace is touched):
 - `design` / `build` prompt: non-empty after trim (`""` and `"   "` no).
 - `status`: `sessionId`, `prompt` and `startedAt` must be non-empty after trim.
 
-The orchestrator is started with `claude <instruction>` as an argv array (no shell), so the harness path may contain spaces, quotes or `$`.
+The orchestrator is started with `claude <instruction>` as an argv array (no shell), so the harness path may contain spaces, quotes or `$`. Paths inside the instruction are JSON-quoted so a directory with spaces is one path.
 
 ## Before merging Commander major
 

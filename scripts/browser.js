@@ -26,6 +26,28 @@ import { writeFileSync, mkdirSync, existsSync } from "fs";
 import { createRequire } from "module";
 import path from "path";
 
+/** Keep in sync with `src/browser-results.ts` (unit-tested). */
+function screenshotFilename(index, label) {
+  const safe = String(label ?? "")
+    .replace(/[^\w.-]+/g, "-")
+    .replace(/\.\.+/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^[.-]+|[.-]+$/g, "")
+    .slice(0, 80);
+  return `${index}-${safe || "shot"}.png`;
+}
+
+function screenshotPath(screenshotsDir, index, label) {
+  const dir = path.resolve(screenshotsDir);
+  const name = screenshotFilename(index, label);
+  const filepath = path.resolve(dir, name);
+  const rel = path.relative(dir, filepath);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    return path.join(dir, `${index}-shot.png`);
+  }
+  return filepath;
+}
+
 const args = process.argv.slice(2);
 
 /**
@@ -129,8 +151,7 @@ async function run() {
        * Never take screenshots just to document normal state.
        */
       screenshot: async (label) => {
-        const filename = `${screenshotIndex++}-${label.replace(/\s+/g, "-")}.png`;
-        const filepath = path.join(screenshotsDir, filename);
+        const filepath = screenshotPath(screenshotsDir, screenshotIndex++, label);
         await page.screenshot({ path: filepath, fullPage: true });
         results.screenshots.push({ label, path: filepath });
         return filepath;

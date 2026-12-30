@@ -155,6 +155,7 @@ contract, and the sync test checks it shows every type it declares.
 
 | Failure | Behaviour |
 |---|---|
+| Harness or project path contains spaces | Launch instruction JSON-quotes the config and `CLAUDE.md` paths; screenshot labels are sanitised so they cannot write outside the screenshots dir |
 | Bad CLI input (missing `--project`, path not found, no valid focus area) | Exit 1 before any Claude launch; nothing written except `workspace/` dirs |
 | Validator rejects everything | Gate stays closed, project untouched, session ends with the report |
 | Validator classifies only some findings, or approves with an empty reason | `validateValidationMessage` fails; the Implementer must not run |
