@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - README rewritten problem-first.
 
 ### Fixed
+- Browser runner exits 1 (and prints "not a clean scan") when `results.errors` is non-empty, instead of treating a failed load or script error as a zero-bug success.
 - Launch instruction quotes config and `CLAUDE.md` paths so a harness directory with spaces is one path, not two tokens.
 - Browser screenshot labels cannot traverse out of the screenshots directory (`../`, slashes).
 - Validator gate rejects partial evidence: every finding must be approved or rejected with a non-empty reason before the Implementer may run. Missing `approved`/`rejected` arrays return errors instead of throwing.

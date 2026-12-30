@@ -162,7 +162,7 @@ contract, and the sync test checks it shows every type it declares.
 | Implementer cannot apply a fix cleanly | Fix is skipped and listed in `IMPLEMENTATION_DONE.skipped` / `summary`, never forced |
 | Applied fix is wrong or incomplete | `RECHECK.passed = false`, `remaining_issues` counts it |
 | Score never reaches target | Loop ends at the iteration / sprint cap or on plateau; the best design iteration is kept |
-| Tester cannot reach the app | Tester tries to start it from the project scripts; see `docs/TROUBLESHOOTING.md` §5 |
+| Tester cannot reach the app | Tester tries to start it from the project scripts; see `docs/TROUBLESHOOTING.md` §5. The browser runner exits 1 with "not a clean scan" if `results.errors` is non-empty — a failed load is not a zero-bug pass |
 | Tester returns malformed or empty-but-claimed output | `validateBugReport` / `validateAggregation` return errors; the orchestrator must not treat it as a 10/10 clean scan |
 | Session hangs | `state.md` and `messages.jsonl` show the last step; usually a pending permission prompt (§6) |
 

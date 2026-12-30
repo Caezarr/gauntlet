@@ -48,6 +48,25 @@ function screenshotPath(screenshotsDir, index, label) {
   return filepath;
 }
 
+/** Keep in sync with `src/browser-results.ts` (unit-tested). */
+function runnerExitCode(results) {
+  if (!results || !Array.isArray(results.errors) || results.errors.length > 0) return 1;
+  return 0;
+}
+
+function summarizeResults(results) {
+  const bugs = Array.isArray(results?.bugs) ? results.bugs.length : 0;
+  const passed = Array.isArray(results?.passed) ? results.passed.length : 0;
+  const errors = Array.isArray(results?.errors) ? results.errors.length : 0;
+  if (!results || errors > 0) {
+    return `${errors} runner error(s), ${bugs} bug(s) recorded — not a clean scan`;
+  }
+  if (bugs === 0) {
+    return `0 bugs, ${passed} pass(es) — clean scan`;
+  }
+  return `${bugs} bug(s), ${passed} pass(es), 0 errors`;
+}
+
 const args = process.argv.slice(2);
 
 /**
@@ -234,11 +253,16 @@ async function run() {
   }
 
   writeResults();
+  const summary = summarizeResults(results);
+  console.log(summary);
   console.log(JSON.stringify(results, null, 2));
+  const code = runnerExitCode(results);
+  if (code !== 0) process.exit(code);
 }
 
 run().catch((e) => {
   results.errors.push(`Runner crashed: ${e.message}`);
   writeResults();
+  console.error(summarizeResults(results));
   process.exit(1);
 });
