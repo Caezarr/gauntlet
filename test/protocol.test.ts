@@ -116,6 +116,44 @@ describe("Validator gate", () => {
   it("rejects indices outside the findings list", () => {
     assert.match(validateValidationMessage(msg([4], [], true), 3).join(), /outside findings/);
   });
+
+  it("accepts a complete classification of every finding, including zero findings", () => {
+    assert.deepEqual(validateValidationMessage(msg([], [], false), 0), []);
+    assert.deepEqual(validateValidationMessage(msg([], [1, 2], false), 2), []);
+  });
+
+  it("rejects partial evidence: unclassified findings must not open the gate", () => {
+    const errors = validateValidationMessage(msg([1], [], true), 3);
+    assert.ok(errors.some((e) => /finding 2 was not approved or rejected/.test(e)), errors.join("; "));
+    assert.ok(errors.some((e) => /finding 3 was not approved or rejected/.test(e)), errors.join("; "));
+    // The structural check fails, even though validatorGate would open on the one approval.
+    assert.equal(validatorGate(msg([1], [], true)).open, true);
+  });
+
+  it("rejects an approval or rejection with an empty reason (no evidence)", () => {
+    const blank = (index: number, reason: string): ValidationMessage => ({
+      type: "VALIDATION",
+      approved: [{ index, reason }],
+      rejected: [],
+      ready_to_implement: true,
+      notes: "",
+    });
+    for (const reason of ["", "   "]) {
+      const errors = validateValidationMessage(blank(1, reason), 1);
+      assert.ok(
+        errors.some((e) => /missing evidence/.test(e)),
+        `reason=${JSON.stringify(reason)}: ${errors.join("; ")}`,
+      );
+    }
+  });
+
+  it("returns errors instead of throwing when approved or rejected is missing", () => {
+    const errors = validateValidationMessage(
+      { type: "VALIDATION", ready_to_implement: false, notes: "" } as ValidationMessage,
+      1,
+    );
+    assert.ok(errors.some((e) => /must be arrays/.test(e)), errors.join("; "));
+  });
 });
 
 describe("bugfinder aggregation", () => {

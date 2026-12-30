@@ -148,19 +148,41 @@ export function validatorGate(msg: Pick<ValidationMessage, "approved" | "rejecte
   return { open: approvedIndices.length > 0, approvedIndices };
 }
 
-/** Structural checks on a VALIDATION message before the orchestrator trusts it. */
+/**
+ * Structural checks on a VALIDATION message before the orchestrator trusts it.
+ * Every finding 1..N must be approved or rejected with a non-empty reason —
+ * a partial classification is not enough to open the Implementer gate.
+ */
 export function validateValidationMessage(
   msg: ValidationMessage,
   findingsCount: number,
 ): string[] {
+  if (msg == null || typeof msg !== "object") {
+    return ["VALIDATION is missing or not an object"];
+  }
+  if (!Array.isArray(msg.approved) || !Array.isArray(msg.rejected)) {
+    return ["approved and rejected must be arrays"];
+  }
+  if (!Number.isInteger(findingsCount) || findingsCount < 0) {
+    return [`findingsCount ${findingsCount} is invalid`];
+  }
+
   const errors: string[] = [];
   const seen = new Set<number>();
-  for (const { index } of [...msg.approved, ...msg.rejected]) {
+  for (const entry of [...msg.approved, ...msg.rejected]) {
+    const index = entry?.index;
+    const reason = entry?.reason;
     if (!Number.isInteger(index) || index < 1 || index > findingsCount) {
       errors.push(`index ${index} is outside findings 1..${findingsCount}`);
     }
     if (seen.has(index)) errors.push(`index ${index} is both approved and rejected (or listed twice)`);
-    seen.add(index);
+    if (Number.isInteger(index)) seen.add(index);
+    if (typeof reason !== "string" || reason.trim() === "") {
+      errors.push(`index ${index} is missing evidence (empty reason)`);
+    }
+  }
+  for (let i = 1; i <= findingsCount; i++) {
+    if (!seen.has(i)) errors.push(`finding ${i} was not approved or rejected`);
   }
   if (msg.ready_to_implement !== validatorGate(msg).open) {
     errors.push("ready_to_implement must be true iff at least one fix is approved");

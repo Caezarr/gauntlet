@@ -113,7 +113,10 @@ flowchart LR
   runs only if at least one fix is approved, and applies only the approved
   indices. `validatorGate()` and `validateValidationMessage()` in
   `src/protocol.ts` encode this; the tests cover the closed gate, index
-  bounds and contradictory `ready_to_implement`.
+  bounds, contradictory `ready_to_implement`, incomplete classification
+  (unclassified findings) and empty reasons. A VALIDATION that does not
+  decide every finding, or that approves without a reason, is not trusted
+  even if `ready_to_implement` is true.
 - **Recheck.** After implementation, a second pass (validator in review mode,
   auditor in security mode) re-reads the modified files and reports
   `RECHECK { passed, remaining_issues }`.
@@ -154,6 +157,7 @@ contract, and the sync test checks it shows every type it declares.
 |---|---|
 | Bad CLI input (missing `--project`, path not found, no valid focus area) | Exit 1 before any Claude launch; nothing written except `workspace/` dirs |
 | Validator rejects everything | Gate stays closed, project untouched, session ends with the report |
+| Validator classifies only some findings, or approves with an empty reason | `validateValidationMessage` fails; the Implementer must not run |
 | Implementer cannot apply a fix cleanly | Fix is skipped and listed in `IMPLEMENTATION_DONE.skipped` / `summary`, never forced |
 | Applied fix is wrong or incomplete | `RECHECK.passed = false`, `remaining_issues` counts it |
 | Score never reaches target | Loop ends at the iteration / sprint cap or on plateau; the best design iteration is kept |
